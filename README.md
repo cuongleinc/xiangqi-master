@@ -59,6 +59,8 @@ Xem chi tiết hướng dẫn triển khai và tự động deploy qua GitHub t�
 
 ## 🏗️ Cấu trúc Monorepo
 
+📊 Xem sơ đồ kiến trúc hệ thống tương tác tại [docs/architecture.html](./docs/architecture.html).
+
 | Package | Vai trò |
 |---|---|
 | `@repo/shared` | Kiểu dữ liệu, cấu hình 6 cấp độ AI, hằng số dùng chung |

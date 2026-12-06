@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Xiangqi Master — Kiến Trúc Hệ Thống (Zero-Server & Hybrid AI)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Cormorant+Garamond:wght@600;700&family=JetBrains+Mono:wght@400;600&family=Ma+Shan+Zheng&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --ink: #0f0d0b;
+      --ink-elevated: #191512;
+      --ink-card: #221d19;
+      --ink-hover: #2c2520;
+      --ink-border: #362e27;
+      --ivory: #f4ece0;
+      --ivory-muted: #b8aa99;
+      --ivory-subtle: #827668;
+      --brass: #d4af6a;
+      --brass-light: #ebcf92;
+      --brass-dim: #9c7e47;
+      --cinnabar: #a32a24;
+      --cinnabar-bright: #d9483e;
+      --jade: #3d9e7a;
+      --amber: #e5a93c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 18% 0%, rgba(212, 175, 106, 0.08), transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(163, 42, 36, 0.09), transparent 45%),
+        var(--ink);
+      color: var(--ivory);
+      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+      line-height: 1.55;
+    }
+
+    .font-display {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    .font-brush {
+      font-family: 'Ma Shan Zheng', serif;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 24px 20px 44px;
+    }
+
+    /* Header */
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--ink-border);
+      margin-bottom: 22px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 10px;
+    }
+
+    .seal {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      background: var(--cinnabar);
+      border: 1px solid rgba(212, 175, 106, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      color: var(--ivory);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      flex-shrink: 0;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: rgba(212, 175, 106, 0.12);
+      border: 1px solid rgba(212, 175, 106, 0.35);
+      color: var(--brass-light);
+    }
+
+    h1 {
+      font-size: clamp(28px, 3.6vw, 40px);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.15;
+      color: var(--ivory);
+    }
+
+    .subtitle {
+      margin-top: 6px;
+      font-size: 14px;
+      color: var(--ivory-muted);
+      max-width: 720px;
+    }
+
+    .metrics-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .metric-chip {
+      background: var(--ink-elevated);
+      border: 1px solid var(--ink-border);
+      border-radius: 12px;
+      padding: 9px 14px;
+      min-width: 120px;
+    }
+
+    .metric-val {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--brass-light);
+    }
+
+    .metric-lbl {
+      font-size: 11px;
+      color: var(--ivory-subtle);
+      margin-top: 2px;
+    }
+
+    /* Navigation Tabs */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+      background: var(--ink-elevated);
+      border: 1px solid var(--ink-border);
+      border-radius: 14px;
+      padding: 6px;
+      width: fit-content;
+    }
+
+    .tab-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ivory-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--ivory);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .tab-btn.active {
+      background: var(--brass);
+      color: var(--ink);
+      box-shadow: 0 4px 12px rgba(212, 175, 106, 0.25);
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    /* Diagram Card + Inspector */
+    .arch-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 310px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .arch-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .diagram-card {
+      background: var(--ink-elevated);
+      border: 1px solid var(--ink-border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      overflow-x: auto;
+    }
+
+    .diagram-hint {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      padding: 0 4px;
+      font-size: 12px;
+      color: var(--ivory-subtle);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--ivory-muted);
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    svg.arch-svg {
+      width: 100%;
+      min-width: 680px;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+
+    .svg-node {
+      cursor: pointer;
+      transition: opacity 0.16s ease;
+    }
+
+    .svg-node .node-box {
+      transition: stroke 0.16s ease, stroke-width 0.16s ease, fill 0.16s ease;
+    }
+
+    .svg-node:hover .node-box {
+      stroke: var(--brass-light);
+      stroke-width: 2;
+      fill: #2b241e;
+    }
+
+    .svg-node.selected .node-box {
+      stroke: var(--brass-light);
+      stroke-width: 2.5;
+      filter: drop-shadow(0 0 8px rgba(212, 175, 106, 0.35));
+    }
+
+    /* Inspector Sidebar */
+    .inspector {
+      background: var(--ink-elevated);
+      border: 1px solid rgba(212, 175, 106, 0.35);
+      border-radius: 16px;
+      padding: 18px;
+      position: sticky;
+      top: 16px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .inspector-kicker {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--brass);
+      margin-bottom: 4px;
+    }
+
+    .inspector h2 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ivory);
+      line-height: 1.3;
+    }
+
+    .inspector-tag {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(61, 158, 122, 0.15);
+      border: 1px solid rgba(61, 158, 122, 0.4);
+      color: #6ce0b3;
+    }
+
+    .inspector-desc {
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--ivory-muted);
+      line-height: 1.6;
+    }
+
+    .inspector-section-title {
+      margin-top: 16px;
+      margin-bottom: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ivory-subtle);
+      border-top: 1px solid var(--ink-border);
+      padding-top: 12px;
+    }
+
+    .file-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .file-list li {
+      font-size: 11.5px;
+      background: var(--ink-card);
+      border: 1px solid var(--ink-border);
+      border-radius: 8px;
+      padding: 6px 9px;
+      color: var(--brass-light);
+      word-break: break-all;
+    }
+
+    .bullet-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--ivory-muted);
+    }
+
+    .bullet-list li::before {
+      content: '• ';
+      color: var(--brass);
+      font-weight: 700;
+    }
+
+    /* Secondary View Grids */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .info-card {
+      background: var(--ink-elevated);
+      border: 1px solid var(--ink-border);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .info-card.highlight {
+      border-color: rgba(212, 175, 106, 0.45);
+      background: linear-gradient(155deg, rgba(212, 175, 106, 0.08), var(--ink-elevated) 55%);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ivory);
+    }
+
+    .pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .pill-jade {
+      background: rgba(61, 158, 122, 0.16);
+      border: 1px solid rgba(61, 158, 122, 0.45);
+      color: #74e3b8;
+    }
+
+    .pill-brass {
+      background: rgba(212, 175, 106, 0.18);
+      border: 1px solid rgba(212, 175, 106, 0.48);
+      color: var(--brass-light);
+    }
+
+    .pill-crimson {
+      background: rgba(163, 42, 36, 0.22);
+      border: 1px solid rgba(217, 72, 62, 0.45);
+      color: #f48c84;
+    }
+
+    .flow-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .flow-step {
+      display: grid;
+      grid-template-columns: 26px 1fr;
+      gap: 10px;
+      align-items: start;
+      background: var(--ink-card);
+      border: 1px solid var(--ink-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: var(--ivory-muted);
+    }
+
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: rgba(212, 175, 106, 0.18);
+      border: 1px solid rgba(212, 175, 106, 0.45);
+      color: var(--brass-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .flow-step strong {
+      color: var(--ivory);
+    }
+
+    code.inline {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--brass-light);
+    }
+
+    table.quota-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    table.quota-table th,
+    table.quota-table td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--ink-border);
+    }
+
+    table.quota-table th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ivory-subtle);
+    }
+
+    table.quota-table td {
+      color: var(--ivory-muted);
+    }
+
+    table.quota-table td:last-child {
+      color: #74e3b8;
+      font-weight: 600;
+    }
+
+    .footer {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--ink-border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--ivory-subtle);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Hero Header -->
+    <header class="hero">
+      <div>
+        <div class="brand-row">
+          <div class="seal font-brush">帥</div>
+          <span class="badge-pill">Zero-Server · Hybrid WASM + Cloudflare R2 Free Tier</span>
+        </div>
+        <h1 class="font-display">Xiangqi Master — Kiến Trúc Hệ Thống</h1>
+        <p class="subtitle">
+          Sơ đồ tương tác kiến trúc 100% chạy trên trình duyệt (React + Web Worker AI + Pikafish NNUE WASM đa luồng)
+          kết hợp Cloudflare Workers Static Assets &amp; Cloudflare R2 miễn phí, không cần máy chủ backend.
+        </p>
+      </div>
+
+      <div class="metrics-strip">
+        <div class="metric-chip">
+          <div class="metric-val font-mono">0 đ / tháng</div>
+          <div class="metric-lbl">Cloudflare Free Tier</div>
+        </div>
+        <div class="metric-chip">
+          <div class="metric-val font-mono">6 Cấp + 12 Thế</div>
+          <div class="metric-lbl">800–3000 Elo · 14 Khai cuộc</div>
+        </div>
+        <div class="metric-chip">
+          <div class="metric-val font-mono">~4.4M nps</div>
+          <div class="metric-lbl">Pikafish WASM · 4 luồng</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- View Tabs -->
+    <nav class="tabs" role="tablist" aria-label="Architecture views">
+      <button class="tab-btn active" data-tab="overview" role="tab" aria-selected="true">
+        1. Tổng quan Hệ thống
+      </button>
+      <button class="tab-btn" data-tab="flows" role="tab" aria-selected="false">
+        2. Luồng Nước Đi &amp; AI
+      </button>
+      <button class="tab-btn" data-tab="cloudflare" role="tab" aria-selected="false">
+        3. Cloudflare Edge, R2 &amp; COOP/COEP
+      </button>
+      <button class="tab-btn" data-tab="monorepo" role="tab" aria-selected="false">
+        4. Cấu trúc Monorepo
+      </button>
+    </nav>
+
+    <!-- ═════════════════════════════════════════════ -->
+    <!-- TAB 1: FULL SYSTEM OVERVIEW (INTERACTIVE SVG) -->
+    <!-- ═════════════════════════════════════════════ -->
+    <section id="tab-overview" class="panel active">
+      <div class="arch-layout">
+        <div class="diagram-card">
+          <div class="diagram-hint">
+            <span>Nhấp vào từng khối trong sơ đồ để xem chi tiết file nguồn, giao thức và vai trò</span>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background: var(--jade)"></span>Client / Standard</span>
+              <span class="legend-item"><span class="dot" style="background: var(--brass)"></span>✦ Pikafish Premium / R2</span>
+              <span class="legend-item"><span class="dot" style="background: var(--cinnabar-bright)"></span>Cloudflare Edge</span>
+            </div>
+          </div>
+
+          <svg class="arch-svg" viewBox="0 0 1160 690" font-family="Be Vietnam Pro, system-ui, sans-serif" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow-brass" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,1 L7,4 L0,7 Z" fill="#d4af6a" />
+              </marker>
+              <marker id="arrow-jade" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,1 L7,4 L0,7 Z" fill="#3d9e7a" />
+              </marker>
+              <marker id="arrow-crimson" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,1 L7,4 L0,7 Z" fill="#d9483e" />
+              </marker>
+              <marker id="arrow-muted" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,1 L7,4 L0,7 Z" fill="#827668" />
+              </marker>
+            </defs>
+
+            <!-- ═══ SWIMLANE 1: BROWSER CLIENT ═══ -->
+            <rect
+              x="20" y="14" width="1120" height="348" rx="16"
+              fill="#15110e" stroke="#362e27" stroke-width="1.5"
+            />
+            <text x="42" y="42" fill="#ebcf92" font-size="13" font-weight="700" letter-spacing="0.8">
+              TRÌNH DUYỆT NGƯỜI DÙNG · 100% CLIENT-SIDE (CROSS-ORIGIN ISOLATED: COOP + COEP)
+            </text>
+            <rect x="900" y="24" width="220" height="24" rx="12" fill="rgba(61,158,122,0.14)" stroke="rgba(61,158,122,0.45)" />
+            <text x="1010" y="40" text-anchor="middle" fill="#74e3b8" font-size="11" font-weight="600">
+              Tính cờ 0ms mạng · Không server
+            </text>
+
+            <!-- Node: UI Layer -->
+            <g class="svg-node selected" data-node="ui">
+              <rect class="node-box" x="42" y="62" width="322" height="132" rx="12" fill="#221d19" stroke="#3d9e7a" stroke-width="1.5" />
+              <text x="58" y="86" fill="#74e3b8" font-size="10" font-weight="700" letter-spacing="0.6">GIAO DIỆN ATELIER · REACT 18</text>
+              <text x="58" y="108" fill="#f4ece0" font-size="14.5" font-weight="700">Sảnh 3 Chế Độ &amp; Bàn Cờ SVG</text>
+              <text x="58" y="130" fill="#b8aa99" font-size="11">• Lobby: Đấu AI (6), Cờ Thế (12), Khai Cuộc (14)</text>
+              <text x="58" y="149" fill="#b8aa99" font-size="11">• Bàn cờ lộ 1–9 · PuzzleArena · Âm thanh</text>
+              <text x="58" y="168" fill="#b8aa99" font-size="11">• AnalysisPanel: Coach + Giải thích · i18n</text>
+            </g>
+
+            <!-- Node: State & Rules -->
+            <g class="svg-node" data-node="core">
+              <rect class="node-box" x="394" y="62" width="342" height="132" rx="12" fill="#221d19" stroke="#4a4037" stroke-width="1.5" />
+              <text x="410" y="86" fill="#ebcf92" font-size="10" font-weight="700" letter-spacing="0.6">TRẠNG THÁI &amp; LUẬT CỜ</text>
+              <text x="410" y="108" fill="#f4ece0" font-size="14.5" font-weight="700">Zustand Stores + @repo/xiangqi-core</text>
+              <text x="410" y="130" fill="#b8aa99" font-size="11">• game.store, puzzle.store, analysis.store</text>
+              <text x="410" y="149" fill="#b8aa99" font-size="11">• Sinh nước hợp lệ, FEN, chiếu / chiếu bí</text>
+              <text x="410" y="168" fill="#b8aa99" font-size="11">• notation.ts · move-explainer · openings (14)</text>
+            </g>
+
+            <!-- Node: Standard Worker -->
+            <g class="svg-node" data-node="standard-ai">
+              <rect class="node-box" x="768" y="62" width="350" height="114" rx="12" fill="#221d19" stroke="#3d9e7a" stroke-width="1.5" />
+              <text x="784" y="86" fill="#74e3b8" font-size="10" font-weight="700" letter-spacing="0.6">STANDARD ENGINE (LV.1 – LV.4)</text>
+              <text x="784" y="108" fill="#f4ece0" font-size="14.5" font-weight="700">Built-in Web Worker AI (~17 KB)</text>
+              <text x="784" y="130" fill="#b8aa99" font-size="11">• TypeScript thuần: Alpha-Beta PVS, TT, LMR</text>
+              <text x="784" y="149" fill="#b8aa99" font-size="11">• 800–1700 Elo · Opening Book · Chạy tức thì</text>
+            </g>
+
+            <!-- Node: Browser Storage -->
+            <g class="svg-node" data-node="browser-storage">
+              <rect class="node-box" x="42" y="216" width="322" height="126" rx="12" fill="#221d19" stroke="#4a4037" stroke-width="1.5" />
+              <text x="58" y="240" fill="#b8aa99" font-size="10" font-weight="700" letter-spacing="0.6">LƯU TRỮ CỤC BỘ TRÊN MÁY</text>
+              <text x="58" y="262" fill="#f4ece0" font-size="14.5" font-weight="700">Cache API + localStorage</text>
+              <text x="58" y="284" fill="#b8aa99" font-size="11">• Cache API: nnue-7d13d735 (~50.7 MB)</text>
+              <text x="58" y="303" fill="#b8aa99" font-size="11">• Tải NNUE từ R2 1 lần, dùng offline về sau</text>
+              <text x="58" y="322" fill="#b8aa99" font-size="11">• localStorage: Stats 6 cấp, ván dở, thế đã giải</text>
+            </g>
+
+            <!-- Node: Hybrid AI Router -->
+            <g class="svg-node" data-node="router">
+              <rect class="node-box" x="394" y="216" width="342" height="126" rx="12" fill="#221d19" stroke="#d4af6a" stroke-width="1.5" />
+              <text x="410" y="240" fill="#ebcf92" font-size="10" font-weight="700" letter-spacing="0.6">ĐIỀU PHỐI HYBRID AI</text>
+              <text x="410" y="262" fill="#f4ece0" font-size="14.5" font-weight="700">engine-client.ts &amp; pikafish-client.ts</text>
+              <text x="410" y="284" fill="#b8aa99" font-size="11">• Lv.1–4 / Chấm nước → Standard Web Worker</text>
+              <text x="410" y="303" fill="#b8aa99" font-size="11">• Lv.5–6 (✦ PREMIUM) → Pikafish WASM (UCI)</text>
+              <text x="410" y="322" fill="#b8aa99" font-size="11">• Tự fallback Standard nếu thiếu SharedArrayBuffer</text>
+            </g>
+
+            <!-- Node: Pikafish WASM -->
+            <g class="svg-node" data-node="pikafish">
+              <rect class="node-box" x="768" y="196" width="350" height="146" rx="12" fill="#261d17" stroke="#d4af6a" stroke-width="1.8" />
+              <rect x="1014" y="208" width="90" height="20" rx="5" fill="#d4af6a" />
+              <text x="1059" y="222" text-anchor="middle" fill="#0f0d0b" font-size="10" font-weight="700">✦ PREMIUM</text>
+              <text x="784" y="220" fill="#ebcf92" font-size="10" font-weight="700" letter-spacing="0.6">PIKAFISH NNUE WASM (LV.5 – LV.6)</text>
+              <text x="784" y="243" fill="#f4ece0" font-size="14.5" font-weight="700">pikafish.wasm + worker.js</text>
+              <text x="784" y="266" fill="#b8aa99" font-size="11">• Mainline Pikafish (SIMD128 + Pthread Pool 8)</text>
+              <text x="784" y="285" fill="#b8aa99" font-size="11">• 4 luồng CPU (SharedArrayBuffer) · ~1.5–4.4M nps</text>
+              <text x="784" y="304" fill="#b8aa99" font-size="11">• Nạp mạng NNUE vào MEMFS (/pikafish.nnue)</text>
+              <text x="784" y="323" fill="#ebcf92" font-size="11">• Sức cờ 2200 (Kỳ Thủ) &amp; 3000 Elo (Đại Sư)</text>
+            </g>
+
+            <!-- Internal Browser Arrows -->
+            <line x1="364" y1="128" x2="390" y2="128" stroke="#3d9e7a" stroke-width="1.8" marker-end="url(#arrow-jade)" />
+            <line x1="203" y1="194" x2="203" y2="212" stroke="#827668" stroke-width="1.5" marker-end="url(#arrow-muted)" />
+            <line x1="565" y1="194" x2="565" y2="212" stroke="#d4af6a" stroke-width="1.8" marker-end="url(#arrow-brass)" />
+            <path d="M736 246 L764 128" fill="none" stroke="#3d9e7a" stroke-width="1.8" marker-end="url(#arrow-jade)" />
+            <line x1="736" y1="278" x2="764" y2="278" stroke="#d4af6a" stroke-width="2" marker-end="url(#arrow-brass)" />
+
+            <!-- Cross-Boundary Arrows: Browser <-> Cloudflare Edge -->
+            <line x1="160" y1="468" x2="160" y2="350" stroke="#3d9e7a" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#arrow-jade)" />
+            <rect x="66" y="376" width="188" height="22" rx="6" fill="#0f0d0b" stroke="#362e27" />
+            <text x="160" y="391" text-anchor="middle" fill="#74e3b8" font-size="10.5" font-weight="600">
+              HTTPS: HTML / JS / WASM + COOP
+            </text>
+
+            <path d="M425 468 L425 390 L880 390 L880 346" fill="none" stroke="#d4af6a" stroke-width="2" marker-end="url(#arrow-brass)" />
+            <rect x="498" y="376" width="284" height="22" rx="6" fill="#0f0d0b" stroke="rgba(212,175,106,0.5)" />
+            <text x="640" y="391" text-anchor="middle" fill="#ebcf92" font-size="10.5" font-weight="600">
+              GET /r2/pikafish.nnue?v=7d13d735 (1 lần, 50.7 MB)
+            </text>
+
+            <!-- ═══ SWIMLANE 2: CLOUDFLARE EDGE ═══ -->
+            <rect
+              x="20" y="418" width="780" height="252" rx="16"
+              fill="#15110e" stroke="#5b2824" stroke-width="1.5"
+            />
+            <text x="42" y="446" fill="#f48c84" font-size="13" font-weight="700" letter-spacing="0.8">
+              CLOUDFLARE EDGE · MIỄN PHÍ 100% (WORKERS FREE + R2 FREE TIER)
+            </text>
+
+            <!-- Node: Static Assets -->
+            <g class="svg-node" data-node="cf-assets">
+              <rect class="node-box" x="42" y="468" width="228" height="182" rx="12" fill="#221d19" stroke="#3d9e7a" stroke-width="1.5" />
+              <text x="56" y="492" fill="#74e3b8" font-size="10.5" font-weight="700">STATIC ASSETS CDN</text>
+              <text x="56" y="514" fill="#f4ece0" font-size="14.5" font-weight="700">frontend/dist + _headers</text>
+              <text x="56" y="538" fill="#b8aa99" font-size="11.5">• 15 tệp tĩnh toàn cầu (Edge)</text>
+              <text x="56" y="557" fill="#b8aa99" font-size="11.5">• COOP: same-origin</text>
+              <text x="56" y="576" fill="#b8aa99" font-size="11.5">• COEP: require-corp</text>
+              <text x="56" y="595" fill="#b8aa99" font-size="11.5">• CORP: same-origin</text>
+              <text x="56" y="622" fill="#74e3b8" font-size="11" font-weight="600">→ Bật SharedArrayBuffer</text>
+            </g>
+
+            <!-- Node: CF Worker -->
+            <g class="svg-node" data-node="cf-worker">
+              <rect class="node-box" x="300" y="468" width="244" height="182" rx="12" fill="#221d19" stroke="#d9483e" stroke-width="1.5" />
+              <text x="314" y="492" fill="#f48c84" font-size="10.5" font-weight="700">EDGE WORKER ROUTER</text>
+              <text x="314" y="514" fill="#f4ece0" font-size="14.5" font-weight="700">worker/index.ts</text>
+              <text x="314" y="538" fill="#b8aa99" font-size="11.5">• run_worker_first = ["/r2/*"]</text>
+              <text x="314" y="557" fill="#b8aa99" font-size="11.5">• GET /r2/status (JSON health)</text>
+              <text x="314" y="576" fill="#b8aa99" font-size="11.5">• GET/HEAD /r2/pikafish.nnue</text>
+              <text x="314" y="595" fill="#b8aa99" font-size="11.5">• Immutable 1 năm + ETag 304</text>
+              <text x="314" y="622" fill="#ebcf92" font-size="11" font-weight="600">→ Free: 100k req/ngày</text>
+            </g>
+
+            <!-- Node: CF R2 -->
+            <g class="svg-node" data-node="cf-r2">
+              <rect class="node-box" x="574" y="468" width="206" height="182" rx="12" fill="#261d17" stroke="#d4af6a" stroke-width="1.5" />
+              <text x="588" y="492" fill="#ebcf92" font-size="10.5" font-weight="700">OBJECT STORAGE</text>
+              <text x="588" y="514" fill="#f4ece0" font-size="14.5" font-weight="700">R2: xiangqi-nnue</text>
+              <text x="588" y="538" fill="#b8aa99" font-size="11.5">• pikafish.nnue (50.7 MB)</text>
+              <text x="588" y="557" fill="#b8aa99" font-size="11.5">• SHA-256: 7d13d735...</text>
+              <text x="588" y="576" fill="#b8aa99" font-size="11.5">• Free: 10 GB / 10M read</text>
+              <text x="588" y="595" fill="#b8aa99" font-size="11.5">• Không vượt limit 25 MiB</text>
+              <text x="588" y="622" fill="#74e3b8" font-size="11" font-weight="600">→ 0đ băng thông tải ra</text>
+            </g>
+
+            <!-- Worker <-> R2 arrow -->
+            <line x1="574" y1="559" x2="548" y2="559" stroke="#d4af6a" stroke-width="2" marker-end="url(#arrow-brass)" />
+            <!-- Worker <-> Assets fallback arrow -->
+            <line x1="300" y1="559" x2="274" y2="559" stroke="#827668" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow-muted)" />
+
+            <!-- ═══ SWIMLANE 3: LOCAL CLI & DEPLOY ═══ -->
+            <rect
+              x="822" y="418" width="318" height="252" rx="16"
+              fill="#15110e" stroke="#362e27" stroke-width="1.5"
+            />
+            <text x="842" y="446" fill="#ebcf92" font-size="13" font-weight="700" letter-spacing="0.8">
+              LOCAL CLI &amp; DEPLOY
+            </text>
+
+            <g class="svg-node" data-node="cli-r2">
+              <rect class="node-box" x="842" y="468" width="278" height="82" rx="12" fill="#221d19" stroke="#d4af6a" stroke-width="1.4" />
+              <text x="858" y="492" fill="#ebcf92" font-size="10.5" font-weight="700">CÀI ĐẶT NNUE (1 LẦN)</text>
+              <text x="858" y="514" fill="#f4ece0" font-size="13.5" font-weight="700">pnpm run r2:setup</text>
+              <text x="858" y="534" fill="#b8aa99" font-size="11">Tạo bucket R2 + kiểm tra SHA-256 + upload</text>
+            </g>
+
+            <g class="svg-node" data-node="cli-deploy">
+              <rect class="node-box" x="842" y="568" width="278" height="82" rx="12" fill="#221d19" stroke="#3d9e7a" stroke-width="1.4" />
+              <text x="858" y="592" fill="#74e3b8" font-size="10.5" font-weight="700">BUILD &amp; PUBLISH (1 LỆNH)</text>
+              <text x="858" y="614" fill="#f4ece0" font-size="13.5" font-weight="700">pnpm run deploy</text>
+              <text x="858" y="634" fill="#b8aa99" font-size="11">Turborepo build + wrangler deploy Workers</text>
+            </g>
+
+            <!-- Deploy -> Edge arrows -->
+            <line x1="842" y1="509" x2="784" y2="509" stroke="#d4af6a" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arrow-brass)" />
+            <line x1="842" y1="609" x2="804" y2="609" stroke="#3d9e7a" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arrow-jade)" />
+          </svg>
+        </div>
+
+        <!-- Inspector Panel -->
+        <aside class="inspector" id="inspector">
+          <div class="inspector-kicker" id="ins-kicker">Chi tiết thành phần</div>
+          <h2 id="ins-title">Sảnh 3 Chế Độ &amp; Bàn Cờ SVG</h2>
+          <span class="inspector-tag" id="ins-tag">React 18 · Tailwind · i18n vi/en/zh</span>
+          <p class="inspector-desc" id="ins-desc"></p>
+
+          <div class="inspector-section-title">Chức năng chính</div>
+          <ul class="bullet-list" id="ins-bullets"></ul>
+
+          <div class="inspector-section-title">Tệp nguồn liên quan</div>
+          <ul class="file-list" id="ins-files"></ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ═════════════════════════════════════════════ -->
+    <!-- TAB 2: DATA & MOVE EXECUTION FLOWS            -->
+    <!-- ═════════════════════════════════════════════ -->
+    <section id="tab-flows" class="panel">
+      <div class="cards-grid">
+        <article class="info-card">
+          <div class="card-header">
+            <h3 class="card-title">A. Nước đi Đấu với AI (Lv.1–4 Standard)</h3>
+            <span class="pill pill-jade">Phản hồi tức thì</span>
+          </div>
+          <div class="flow-steps">
+            <div class="flow-step">
+              <div class="step-num">1</div>
+              <div>Người chơi chọn quân trên <strong>Bàn cờ SVG</strong> → <code class="inline">@repo/xiangqi-core</code> kiểm tra nước hợp lệ (<code class="inline">makePlayerMove</code>) và cập nhật ngay lên UI.</div>
+            </div>
+            <div class="flow-step">
+              <div class="step-num">2</div>
+              <div><strong>Chấm điểm song song</strong> (<code class="inline">classifyMoveAsync</code>) chạy trên Web Worker để gán nhãn <code class="inline">!! / ! / ?! / ? / ??</code> và cập nhật thẻ <strong>Phân tích chi tiết nước đi</strong>.</div>
+            </div>
+            <div class="flow-step">
+              <div class="step-num">3</div>
+              <div><code class="inline">ai.worker.ts</code> tra <strong>Opening Book</strong> trước; nếu hết sách sẽ tìm kiếm bằng <strong>Alpha-Beta PVS + LMR + TT</strong> và trả nước đi cho máy.</div>
+            </div>
+            <div class="flow-step">
+              <div class="step-num">4</div>
+              <div><code class="inline">detectOpening()</code> cập nhật tên thế trận đang chơi; tiến trình ván lưu tự động vào <code class="inline">localStorage</code>.</div>
+            </div>
+          </div>
+        </article>
+
+        <article class="info-card highlight">
+          <div class="card-header">
+            <h3 class="card-title">B. Nước đi Pikafish WASM (Lv.5–6 ✦ PREMIUM)</h3>
+            <span class="pill pill-brass">2200 – 3000 Elo</span>
+          </div>
+          <div class="flow-steps">
+            <div class="flow-step">
+              <div class="step-num">1</div>
+              <div>Khi chọn Lv.5–6, <code class="inline">pikafish-client.ts</code> nạp <code class="inline">worker.js?v=7d13d735</code> và kiểm tra <strong>Cache API</strong> (<code class="inline">xiangqi-pikafish-nnue-7d13d735</code>).</div>
+            </div>
+            <div class="flow-step">
+              <div class="step-num">2</div>
+              <div>Nếu chưa cache, trình duyệt stream <strong>50.7 MB</strong> từ <code class="inline">/r2/pikafish.nnue?v=7d13d735</code> kèm thanh phần trăm tiến độ, xác thực header Zstd và lưu vào Cache API.</div>
+            </div>
+            <div class="flow-step">
+              <div class="step-num">3</div>
+              <div>Ghi file vào MEMFS (<code class="inline">/pikafish.nnue</code>), khởi tạo <strong>Pikafish WASM</strong> với 4 luồng Pthreads (<code class="inline">Threads = min(4, CPU cores)</code>) và <code class="inline">Hash = 32 MB</code>.</div>
+            </div>
+            <div class="flow-step">
+              <div class="step-num">4</div>
+              <div>Chuyển FEN WXF (<code class="inline">H/E</code>) sang Pikafish FEN (<code class="inline">N/B</code>), chạy lệnh <code class="inline">go movetime ...</code> qua hàng đợi UCI. Nếu trình duyệt chặn <code class="inline">SharedArrayBuffer</code>, tự động lùi về <strong>Standard AI</strong>.</div>
+            </div>
+          </div>
+        </article>
+
+        <article class="info-card">
+          <div class="card-header">
+            <h3 class="card-title">C. Luyện Cờ Thế &amp; Khai Cuộc</h3>
+            <span class="pill pill-crimson">12 Thế · 14 Trận</span>
+          </div>
+          <div class="flow-steps">
+            <div class="flow-step">
+              <div class="step-num">1</div>
+              <div><strong>Cờ Thế (<code class="inline">PuzzleArena</code>)</strong>: <code class="inline">puzzle.store.ts</code> kiểm tra từng nước với danh sách nghiệm đã xác thực bằng Pikafish và bất kỳ nước chiếu bí hợp lệ nào khác.</div>
+            </div>
+            <div class="flow-step">
+              <div class="step-num">2</div>
+              <div>Nếu đúng và chưa hết thế, máy tự đáp trả nước bắt buộc sau 450ms; mỗi bước giải đều hiện <strong>lý do chiến thuật chi tiết</strong>.</div>
+            </div>
+            <div class="flow-step">
+              <div class="step-num">3</div>
+              <div><strong>Luyện Khai Cuộc</strong>: Chọn thế trận từ sảnh → <code class="inline">startNewGame(..., openingId)</code> tự đi chuỗi nước chuẩn rồi nhường lượt cho bạn hoặc AI tiếp tục đánh thực chiến.</div>
+            </div>
+            <div class="flow-step">
+              <div class="step-num">4</div>
+              <div><strong>Giải thích nước đi (<code class="inline">move-explainer.ts</code>)</strong>: Phân tích chiếu, ăn quân, dọa bắt quân lớn, cảnh báo treo quân, vượt sông, chiếm trung lộ 5 và gợi ý <strong>Nước mạnh hơn</strong>.</div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ═════════════════════════════════════════════ -->
+    <!-- TAB 3: CLOUDFLARE EDGE, R2 & COOP/COEP        -->
+    <!-- ═════════════════════════════════════════════ -->
+    <section id="tab-cloudflare" class="panel">
+      <div class="cards-grid">
+        <article class="info-card highlight">
+          <div class="card-header">
+            <h3 class="card-title">Tại sao tách Pikafish NNUE sang Cloudflare R2?</h3>
+            <span class="pill pill-brass">50.7 MB vs 25 MiB Limit</span>
+          </div>
+          <p class="subtitle" style="margin-top: 0">
+            Cloudflare Workers Static Assets giới hạn tối đa <strong>25 MiB</strong> cho mỗi tệp tĩnh, trong khi mạng nơ-ron
+            <code class="inline">pikafish.nnue</code> nặng <strong>50,706,378 bytes (~48.36 MiB / 50.7 MB)</strong>. Đưa file này lên
+            <strong>Cloudflare R2</strong> và stream qua <code class="inline">worker/index.ts</code> vừa vượt giới hạn 25 MiB vừa giữ chi phí <strong>0đ</strong> nhờ miễn phí egress.
+          </p>
+          <table class="quota-table">
+            <thead>
+              <tr>
+                <th>Tài nguyên</th>
+                <th>Mức sử dụng dự án</th>
+                <th>Cloudflare Free Tier</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Workers Static Assets</td>
+                <td>15 tệp (~1.1 MB cả WASM)</td>
+                <td>Miễn phí không giới hạn</td>
+              </tr>
+              <tr>
+                <td>Cloudflare R2 Storage</td>
+                <td>~0.05 GB (1 object)</td>
+                <td>10 GB / tháng · 0đ egress</td>
+              </tr>
+              <tr>
+                <td>R2 Class B Operations</td>
+                <td>1 lần / trình duyệt mới</td>
+                <td>10,000,000 reads / tháng</td>
+              </tr>
+              <tr>
+                <td>Worker Requests (<code class="inline">/r2/*</code>)</td>
+                <td>Chỉ chạy khi tải/check R2</td>
+                <td>100,000 requests / ngày</td>
+              </tr>
+            </tbody>
+          </table>
+        </article>
+
+        <article class="info-card">
+          <div class="card-header">
+            <h3 class="card-title">Cross-Origin Isolation (COOP / COEP) cho Pthreads</h3>
+            <span class="pill pill-jade">SharedArrayBuffer</span>
+          </div>
+          <div class="flow-steps">
+            <div class="flow-step">
+              <div class="step-num">1</div>
+              <div>Pikafish WASM dùng nhiều luồng CPU (<code class="inline">pthread</code>) đòi hỏi trình duyệt cấp <code class="inline">SharedArrayBuffer</code> (<code class="inline">window.crossOriginIsolated === true</code>).</div>
+            </div>
+            <div class="flow-step">
+              <div class="step-num">2</div>
+              <div><code class="inline">frontend/public/_headers</code> gắn duy nhất 1 bộ header <code class="inline">Cross-Origin-Opener-Policy: same-origin</code>, <code class="inline">Cross-Origin-Embedder-Policy: require-corp</code> và <code class="inline">Cross-Origin-Resource-Policy: same-origin</code> dưới rule <code class="inline">/*</code> (tránh trùng lặp với sub-path).</div>
+            </div>
+            <div class="flow-step">
+              <div class="step-num">3</div>
+              <div><code class="inline">worker/index.ts</code> cũng gắn lại đủ 3 header này cho cả <code class="inline">/r2/*</code> (kể cả phản hồi <code class="inline">304 Not Modified</code> và <code class="inline">HEAD</code>).</div>
+            </div>
+            <div class="flow-step">
+              <div class="step-num">4</div>
+              <div>Query version <code class="inline">?v=7d13d735</code> gắn trên <code class="inline">worker.js</code>, <code class="inline">pikafish.js</code>, <code class="inline">pikafish.wasm</code> và <code class="inline">pikafish.nnue</code> đảm bảo cập nhật sạch CDN edge cache khi nâng cấp.</div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ═════════════════════════════════════════════ -->
+    <!-- TAB 4: MONOREPO STRUCTURE                     -->
+    <!-- ═════════════════════════════════════════════ -->
+    <section id="tab-monorepo" class="panel">
+      <div class="cards-grid">
+        <article class="info-card">
+          <div class="card-header">
+            <h3 class="card-title"><code class="inline">@repo/shared</code></h3>
+            <span class="pill pill-jade">Zero Dependencies</span>
+          </div>
+          <p class="subtitle" style="margin-top: 0">
+            Định nghĩa toàn bộ kiểu dùng chung, hằng số bàn cờ (<code class="inline">STARTING_FEN</code>, <code class="inline">Color</code>, <code class="inline">PieceCode</code>)
+            và cấu hình 6 cấp độ AI (<code class="inline">AI_LEVEL_CONFIG</code>, gồm <code class="inline">engineTier: 'standard' | 'pikafish-premium'</code>).
+          </p>
+        </article>
+
+        <article class="info-card">
+          <div class="card-header">
+            <h3 class="card-title"><code class="inline">@repo/xiangqi-core</code></h3>
+            <span class="pill pill-jade">Depends on @repo/shared</span>
+          </div>
+          <p class="subtitle" style="margin-top: 0">
+            Bộ xử lý luật Cờ Tướng thuần TypeScript/JS chạy cả ở trình duyệt lẫn test: đọc/xuất FEN, sinh nước hợp lệ, phát hiện chiếu/chiếu bí/hòa/trường chiếu và chấm điểm nước đi (<code class="inline">classifyMove</code>).
+          </p>
+        </article>
+
+        <article class="info-card highlight">
+          <div class="card-header">
+            <h3 class="card-title"><code class="inline">@repo/web</code> + <code class="inline">worker/</code></h3>
+            <span class="pill pill-brass">Production Runtime</span>
+          </div>
+          <p class="subtitle" style="margin-top: 0">
+            Toàn bộ ứng dụng React + Vite (<code class="inline">frontend/</code>) biên dịch ra <code class="inline">frontend/dist</code> cùng Edge Worker (<code class="inline">worker/index.ts</code>) theo cấu hình <code class="inline">wrangler.toml</code>.
+          </p>
+        </article>
+
+        <article class="info-card">
+          <div class="card-header">
+            <h3 class="card-title"><code class="inline">@repo/api</code> &amp; <code class="inline">@repo/engine-client</code></h3>
+            <span class="pill pill-crimson">Legacy / Optional</span>
+          </div>
+          <p class="subtitle" style="margin-top: 0">
+            Backend NestJS + PostgreSQL + Redis từ Phase 1. Không còn cần thiết khi triển khai bản Web 100% Client-Side trên Cloudflare Workers Static Assets + R2.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Xiangqi Master · Tài liệu kiến trúc hệ thống tương tác</span>
+      <span>Trạng thái kiến trúc: Client-Side Hybrid AI (Standard Web Worker + Pikafish NNUE WASM + Cloudflare R2)</span>
+    </footer>
+  </div>
+
+  <script>
+    // View tabs
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const panels = document.querySelectorAll('.panel');
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab');
+        tabBtns.forEach((b) => {
+          b.classList.toggle('active', b === btn);
+          b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+        });
+        panels.forEach((p) => {
+          p.classList.toggle('active', p.id === 'tab-' + target);
+        });
+      });
+    });
+
+    // Interactive SVG Node Inspector Data
+    const NODE_DATA = {
+      ui: {
+        kicker: 'Lớp Giao Diện · Frontend',
+        title: 'Sảnh 3 Chế Độ & Bàn Cờ SVG',
+        tag: 'React 18 · Tailwind CSS · i18n vi/en/zh',
+        desc: 'Giao diện phong cách Imperial Ink & Warm Sandalwood Atelier, hỗ trợ đầy đủ cả Desktop và Mobile với 3 ngôn ngữ Tiếng Việt, English và 中文.',
+        bullets: [
+          'Sảnh luyện tập 3 tab: Đấu AI (6 cấp), Cờ Thế (12 thế), Khai Cuộc (14 trận).',
+          'Bàn cờ SVG đánh số lộ chuẩn cờ tướng 1–9 theo bên Đỏ & Đen, lật bàn cờ mượt.',
+          'Trợ lý AI hiển thị điểm đánh giá, phân tích chi tiết nước đi, ý đồ khai cuộc và tooltip giải thích 660k/s & độ sâu.'
+        ],
+        files: [
+          'frontend/src/components/game/NewGameDialog.tsx',
+          'frontend/src/components/board/Board.tsx',
+          'frontend/src/components/board/BoardGrid.tsx',
+          'frontend/src/components/puzzle/PuzzleArena.tsx',
+          'frontend/src/components/analysis/AnalysisPanel.tsx'
+        ]
+      },
+      core: {
+        kicker: 'Logic & Dữ Liệu · Browser',
+        title: 'Zustand Stores + @repo/xiangqi-core',
+        tag: 'Quản lý trạng thái & Luật Cờ Tướng',
+        desc: 'Toàn bộ luật chơi, sinh nước đi, nhận diện khai cuộc, giải thích chiến thuật và chấm điểm chất lượng nước đi đều chạy tức thì trên trình duyệt.',
+        bullets: [
+          'Kiểm tra hợp lệ mọi nước đi, chiếu tướng, chiếu bí, hết nước (khốn tử), lặp 3 lần.',
+          'Ký hiệu nước đi đa ngôn ngữ: X/P/M/B/T/S/Tg (VI), WXF (EN), Trung Văn (ZH).',
+          'Lưu tiến độ giải 12 thế cờ và giải thích chi tiết từng bước tấn công.'
+        ],
+        files: [
+          'packages/xiangqi-core/src/game/game-manager.ts',
+          'frontend/src/stores/game.store.ts',
+          'frontend/src/stores/puzzle.store.ts',
+          'frontend/src/lib/notation.ts',
+          'frontend/src/lib/move-explainer.ts',
+          'frontend/src/data/openings.ts & puzzles.ts'
+        ]
+      },
+      router: {
+        kicker: 'Bộ Định Tuyến Engine',
+        title: 'Hybrid AI Router',
+        tag: 'Tự động chọn Standard / Pikafish + Fallback',
+        desc: 'Định tuyến yêu cầu tìm nước đi, gợi ý và đánh giá thế cờ giữa engine TypeScript siêu nhẹ và Pikafish NNUE WASM tùy theo cấp độ đã chọn.',
+        bullets: [
+          'Lv.1–4 và chấm điểm nhanh sau nước người chơi dùng Standard Web Worker.',
+          'Lv.5 (Kỳ Thủ 2200) & Lv.6 (Đại Sư 3000) gọi Pikafish NNUE WASM qua hàng đợi UCI.',
+          'Tự động chuyển sang Standard AI nếu thiết bị không có SharedArrayBuffer hoặc mất kết nối R2 lần đầu.'
+        ],
+        files: [
+          'frontend/src/engine/engine-client.ts',
+          'frontend/src/engine/pikafish-client.ts',
+          'frontend/src/hooks/usePikafishStatus.ts'
+        ]
+      },
+      'standard-ai': {
+        kicker: 'Engine Tiêu Chuẩn · Lv.1–4',
+        title: 'Built-in Web Worker AI',
+        tag: '800 – 1700 Elo · ~17 KB Bundle',
+        desc: 'Engine Cờ Tướng viết hoàn toàn bằng TypeScript thuần chạy trong ES Module Web Worker, khởi động tức thì mà không cần tải file NNUE.',
+        bullets: [
+          'Tìm kiếm Alpha-Beta PVS, Iterative Deepening, Quiescence Search.',
+          'Transposition Table dùng Zobrist Hash 64-bit, Null-Move Pruning & LMR.',
+          'Sách khai cuộc cổ điển tích hợp sẵn (Pháo Đầu, Bình Phong Mã, Thuận Pháo, Tiên Nhân Chỉ Lộ...).'
+        ],
+        files: [
+          'frontend/src/engine/ai.worker.ts',
+          'frontend/src/engine/search.ts',
+          'frontend/src/engine/eval.ts',
+          'frontend/src/engine/opening-book.ts'
+        ]
+      },
+      pikafish: {
+        kicker: '✦ Engine Cao Cấp · Lv.5–6',
+        title: 'Pikafish NNUE WebAssembly',
+        tag: '2200 – 3000 Elo · Đa luồng Pthreads + SIMD128',
+        desc: 'Phiên bản Pikafish chính thống biên dịch sang WebAssembly hỗ trợ SIMD128 và tối đa 4 luồng CPU song song trong trình duyệt người dùng.',
+        bullets: [
+          'Tải mạng nơ-ron pikafish.nnue (66 MB giải nén trong MEMFS) và đạt ~1.5M–4.4M nodes/giây.',
+          'Chuyển đổi hai chiều giữa WXF FEN (H/E) và Pikafish FEN (N/B).',
+          'Hoạt động hoàn toàn trên CPU máy người chơi — không gọi lên server khi tính nước.'
+        ],
+        files: [
+          'frontend/public/engine/pikafish/worker.js',
+          'frontend/public/engine/pikafish/pikafish.js',
+          'frontend/public/engine/pikafish/pikafish.wasm',
+          'frontend/src/engine/pikafish-client.ts'
+        ]
+      },
+      'browser-storage': {
+        kicker: 'Lưu Trữ Cục Bộ',
+        title: 'Browser Cache API & localStorage',
+        tag: 'Offline Persistence · Zero Account',
+        desc: 'Dữ liệu cá nhân và file trọng số AI được lưu thẳng trên trình duyệt của người chơi, không cần đăng nhập hay cơ sở dữ liệu máy chủ.',
+        bullets: [
+          'Cache API lưu pikafish.nnue (~50.7 MB) sau lần tải đầu tiên từ R2, tự dọn cache phiên bản cũ.',
+          'localStorage lưu ván đang chơi dở, chuỗi thắng, độ chính xác cao nhất và danh sách thế cờ đã giải.',
+          'Từ ván thứ 2 trở đi mở Premium gần như tức thì và chơi được cả khi mất mạng.'
+        ],
+        files: [
+          'frontend/public/engine/pikafish/worker.js',
+          'frontend/src/lib/storage.ts'
+        ]
+      },
+      'cf-assets': {
+        kicker: 'Cloudflare Edge · CDN Tĩnh',
+        title: 'Workers Static Assets + _headers',
+        tag: 'Free Unlimited Bandwidth · COOP/COEP',
+        desc: 'Phân phối toàn bộ ứng dụng web (15 tệp tĩnh gồm HTML/JS/CSS và Pikafish WASM) qua mạng biên toàn cầu của Cloudflare.',
+        bullets: [
+          'Quy tắc /* trong _headers cấp đúng 1 bộ header COOP, COEP và CORP cho toàn trang.',
+          'Đảm bảo window.crossOriginIsolated = true để bật SharedArrayBuffer cho pthreads.',
+          'worker.js dùng max-age=0 must-revalidate; các asset có ?v=7d13d735 dùng cache dài hạn.'
+        ],
+        files: [
+          'frontend/public/_headers',
+          'frontend/dist/',
+          'wrangler.toml'
+        ]
+      },
+      'cf-worker': {
+        kicker: 'Cloudflare Worker · Gateway',
+        title: 'Edge Worker Router (worker/index.ts)',
+        tag: 'run_worker_first = ["/r2/*"]',
+        desc: 'Worker cực gọn (~4.3 KB) chỉ kích hoạt cho các đường dẫn /r2/* để đọc và stream tệp NNUE từ R2 về trình duyệt.',
+        bullets: [
+          'GET /r2/status trả JSON xác nhận dung lượng & ETag của file NNUE trên R2.',
+          'GET/HEAD /r2/pikafish.nnue?v=7d13d735 hỗ trợ cache immutable 1 năm, 304 Not Modified và đủ header COOP/COEP.',
+          'Mọi route web còn lại đi thẳng qua env.ASSETS (miễn phí không giới hạn).'
+        ],
+        files: [
+          'worker/index.ts',
+          'worker/tsconfig.json',
+          'worker-configuration.d.ts',
+          'wrangler.toml'
+        ]
+      },
+      'cf-r2': {
+        kicker: 'Cloudflare R2 · Object Storage',
+        title: 'R2 Bucket: xiangqi-nnue',
+        tag: '50.7 MB · 10 GB Free · 0đ Egress',
+        desc: 'Lưu trữ file mạng nơ-ron pikafish.nnue (50,706,378 bytes) vượt quá giới hạn 25 MiB của Static Assets mà vẫn hoàn toàn miễn phí băng thông tải ra.',
+        bullets: [
+          'Tạo bucket và upload từ local bằng script kiểm tra đúng mã SHA-256 (7d13d735...).',
+          'Gói Free cho 10 GB lưu trữ và 10 triệu lượt đọc mỗi tháng.',
+          'Gắn kết vào Worker qua binding env.NNUE_BUCKET.'
+        ],
+        files: [
+          'scripts/setup-r2.sh',
+          'wrangler.toml',
+          'DEPLOYMENT.md'
+        ]
+      },
+      'cli-r2': {
+        kicker: 'Local CLI · Setup 1 Lần',
+        title: 'pnpm run r2:setup',
+        tag: 'Tải NNUE chuẩn & Upload lên R2',
+        desc: 'Script tự động tải đúng phiên bản mạng pikafish.nnue khớp với mã WASM (kiểm tra SHA-256), tạo bucket xiangqi-nnue và đẩy lên Cloudflare R2.',
+        bullets: [
+          'Lưu tệp tạm cục bộ tại .pikafish-assets/pikafish.nnue (đã thêm vào .gitignore).',
+          'Kiểm tra mã băm SHA-256 chính xác 7d13d735... trước khi upload bằng wrangler --remote.'
+        ],
+        files: [
+          'scripts/setup-r2.sh',
+          'package.json',
+          '.gitignore'
+        ]
+      },
+      'cli-deploy': {
+        kicker: 'Local CLI · Build & Deploy',
+        title: 'pnpm run deploy',
+        tag: 'Turborepo Build + Wrangler Deploy',
+        desc: 'Một lệnh duy nhất từ máy local để biên dịch toàn bộ monorepo cần thiết và xuất bản lên Cloudflare Workers.',
+        bullets: [
+          'Biên dịch tuần tự @repo/shared → @repo/xiangqi-core → @repo/web (tsc + vite build).',
+          'Đẩy worker/index.ts + frontend/dist + binding NNUE_BUCKET lên Cloudflare Workers.'
+        ],
+        files: [
+          'package.json',
+          'turbo.json',
+          'wrangler.toml',
+          'frontend/vite.config.ts'
+        ]
+      }
+    };
+
+    function renderInspector(nodeKey) {
+      const data = NODE_DATA[nodeKey];
+      if (!data) return;
+
+      document.getElementById('ins-kicker').textContent = data.kicker;
+      document.getElementById('ins-title').textContent = data.title;
+      document.getElementById('ins-tag').textContent = data.tag;
+      document.getElementById('ins-desc').textContent = data.desc;
+
+      const bulletsEl = document.getElementById('ins-bullets');
+      bulletsEl.innerHTML = '';
+      data.bullets.forEach((b) => {
+        const li = document.createElement('li');
+        li.textContent = b;
+        bulletsEl.appendChild(li);
+      });
+
+      const filesEl = document.getElementById('ins-files');
+      filesEl.innerHTML = '';
+      data.files.forEach((f) => {
+        const li = document.createElement('li');
+        li.className = 'font-mono';
+        li.textContent = f;
+        filesEl.appendChild(li);
+      });
+    }
+
+    const svgNodes = document.querySelectorAll('.svg-node');
+    svgNodes.forEach((node) => {
+      node.addEventListener('click', () => {
+        svgNodes.forEach((n) => n.classList.remove('selected'));
+        node.classList.add('selected');
+        renderInspector(node.getAttribute('data-node'));
+      });
+    });
+
+    // Initial inspector state
+    renderInspector('ui');
+  </script>
+</body>
+</html>
