@@ -66,6 +66,11 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ fen }) => {
 
   const na = t('common.notAvailable');
   const loc = (locale.startsWith('vi') ? 'vi' : locale.startsWith('zh') ? 'zh' : 'en') as 'vi' | 'en' | 'zh';
+  const knps = nps ? Math.round(nps / 1000) : null;
+  const speedTooltip =
+    knps !== null ? t('analysis.speed.tooltip', { knps }) : t('analysis.speed.tooltipEmpty');
+  const depthTooltip =
+    depth !== null ? t('analysis.depth.tooltip', { depth }) : t('analysis.depth.tooltipEmpty');
 
   const detectedOpening = useMemo(
     () => detectOpening(moves.map((m) => m.uci)),
@@ -405,17 +410,37 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ fen }) => {
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <div>
+              <div
+                tabIndex={0}
+                title={depthTooltip}
+                className="group relative inline-flex items-center gap-1 cursor-help focus:outline-none"
+              >
                 <span className="text-ivory-subtle">{t('analysis.depth')}: </span>
-                <span className="font-mono text-ivory font-semibold">
+                <span className="font-mono text-ivory font-semibold border-b border-dotted border-ivory-subtle/60">
                   {depth !== null ? depth : na}
                 </span>
+                <div
+                  role="tooltip"
+                  className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity absolute left-0 bottom-full mb-1.5 w-56 p-2 rounded-lg bg-ink border border-brass/45 shadow-xl text-[11px] text-ivory leading-relaxed z-30"
+                >
+                  {depthTooltip}
+                </div>
               </div>
-              <div>
+              <div
+                tabIndex={0}
+                title={speedTooltip}
+                className="group relative inline-flex items-center gap-1 cursor-help focus:outline-none"
+              >
                 <span className="text-ivory-subtle">{t('analysis.speed')}: </span>
-                <span className="font-mono text-ivory font-semibold">
-                  {nps ? `${Math.round(nps / 1000)}k/s` : na}
+                <span className="font-mono text-ivory font-semibold border-b border-dotted border-ivory-subtle/60">
+                  {knps !== null ? `${knps}k/s` : na}
                 </span>
+                <div
+                  role="tooltip"
+                  className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity absolute right-0 bottom-full mb-1.5 w-56 p-2 rounded-lg bg-ink border border-brass/45 shadow-xl text-[11px] text-ivory leading-relaxed z-30"
+                >
+                  {speedTooltip}
+                </div>
               </div>
             </div>
           </div>
