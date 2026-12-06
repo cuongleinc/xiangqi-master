@@ -8,11 +8,13 @@ export type {
   GameStatus,
   GameResultReason,
   Difficulty,
+  EngineTier,
+  AiLevelConfig,
   MoveRecord,
   GameResult,
   GameStateData,
 } from './game.types';
-export { DIFFICULTY_MOVETIME } from './game.types';
+export { AI_LEVELS, AI_LEVEL_CONFIG, DIFFICULTY_MOVETIME } from './game.types';
 
 export {
   MoveClassification,

@@ -1,103 +1,258 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { rowToY } from './coords';
+import { colToX, rowToY } from './coords';
 
 interface BoardGridProps {
   cellSize: number;
   padding: number;
   showCoordinates: boolean;
+  flipped: boolean;
 }
 
-export const BoardGrid: React.FC<BoardGridProps> = ({ cellSize, padding, showCoordinates }) => {
+// Traditional Xiangqi star-point positions (Cannon + Soldier starting intersections)
+const STAR_POINTS: readonly [number, number][] = [
+  // Red side (rows 2 & 3)
+  [2, 1], [2, 7],
+  [3, 0], [3, 2], [3, 4], [3, 6], [3, 8],
+  // Black side (rows 6 & 7)
+  [6, 0], [6, 2], [6, 4], [6, 6], [6, 8],
+  [7, 1], [7, 7],
+];
+
+export const BoardGrid: React.FC<BoardGridProps> = ({
+  cellSize,
+  padding,
+  showCoordinates,
+  flipped,
+}) => {
   const { t } = useTranslation();
   const lines: React.ReactElement[] = [];
-  const lineColor = '#5c3d1a';
-  const palaceColor = '#8B4513';
-  const riverColor = '#5c3d1a';
+  const lineColor = '#4A3118';
+  const palaceColor = '#6B4823';
+  const riverColor = '#4E341A';
 
-  // Horizontal lines (10 lines) — evenly spaced, so this is pure screen space
-  // and needs no board-row mirroring.
-  for (let i = 0; i < 10; i++) {
+  const gridLeft = padding;
+  const gridRight = padding + 8 * cellSize;
+  const gridTop = padding;
+  const gridBottom = padding + 9 * cellSize;
+
+  // Outer perimeter double-weight border
+  lines.push(
+    <rect
+      key="outer-frame"
+      x={gridLeft}
+      y={gridTop}
+      width={8 * cellSize}
+      height={9 * cellSize}
+      fill="none"
+      stroke={lineColor}
+      strokeWidth={1.8}
+    />,
+  );
+
+  // Inner horizontal lines (rows 1..8)
+  for (let i = 1; i < 9; i++) {
     const y = padding + i * cellSize;
     lines.push(
-      <line key={`h${i}`} x1={padding} y1={y} x2={padding + 8 * cellSize} y2={y} stroke={lineColor} strokeWidth={1} />,
+      <line
+        key={`h${i}`}
+        x1={gridLeft}
+        y1={y}
+        x2={gridRight}
+        y2={y}
+        stroke={lineColor}
+        strokeWidth={1}
+      />,
     );
   }
 
-  // Vertical lines (9 lines, split at river for inner columns)
-  for (let col = 0; col < 9; col++) {
+  // Inner vertical lines (cols 1..7), split at the river
+  for (let col = 1; col < 8; col++) {
     const x = padding + col * cellSize;
-    if (col === 0 || col === 8) {
+    lines.push(
+      <line
+        key={`v${col}t`}
+        x1={x}
+        y1={gridTop}
+        x2={x}
+        y2={padding + 4 * cellSize}
+        stroke={lineColor}
+        strokeWidth={1}
+      />,
+      <line
+        key={`v${col}b`}
+        x1={x}
+        y1={padding + 5 * cellSize}
+        x2={x}
+        y2={gridBottom}
+        stroke={lineColor}
+        strokeWidth={1}
+      />,
+    );
+  }
+
+  // Palace diagonals
+  const pLeft = padding + 3 * cellSize;
+  const pRight = padding + 5 * cellSize;
+  lines.push(
+    <line key="pald1" x1={pLeft} y1={padding} x2={pRight} y2={padding + 2 * cellSize} stroke={palaceColor} strokeWidth={1.05} />,
+    <line key="pald2" x1={pRight} y1={padding} x2={pLeft} y2={padding + 2 * cellSize} stroke={palaceColor} strokeWidth={1.05} />,
+    <line key="pald3" x1={pLeft} y1={padding + 7 * cellSize} x2={pRight} y2={padding + 9 * cellSize} stroke={palaceColor} strokeWidth={1.05} />,
+    <line key="pald4" x1={pRight} y1={padding + 7 * cellSize} x2={pLeft} y2={padding + 9 * cellSize} stroke={palaceColor} strokeWidth={1.05} />,
+  );
+
+  // Traditional Star-Point Crosshair L-brackets
+  const gap = Math.max(2.5, cellSize * 0.08);
+  const arm = Math.max(4, cellSize * 0.14);
+  const starStroke = Math.max(1, cellSize * 0.018);
+
+  for (const [r, c] of STAR_POINTS) {
+    const cx = colToX(c, cellSize, padding, flipped);
+    const cy = rowToY(r, cellSize, padding, flipped);
+    // Determine screen edge clipping (screen col 0 has no left marks, screen col 8 has no right marks)
+    const screenCol = flipped ? 8 - c : c;
+    const drawLeft = screenCol > 0;
+    const drawRight = screenCol < 8;
+
+    const dirs: [number, number][] = [];
+    if (drawLeft) dirs.push([-1, -1], [-1, 1]);
+    if (drawRight) dirs.push([1, -1], [1, 1]);
+
+    for (const [sx, sy] of dirs) {
+      const gx = cx + sx * gap;
+      const gy = cy + sy * gap;
       lines.push(
-        <line key={`v${col}`} x1={x} y1={padding} x2={x} y2={padding + 9 * cellSize} stroke={lineColor} strokeWidth={1} />,
-      );
-    } else {
-      lines.push(
-        <line key={`v${col}t`} x1={x} y1={padding} x2={x} y2={padding + 4 * cellSize} stroke={lineColor} strokeWidth={1} />,
-      );
-      lines.push(
-        <line key={`v${col}b`} x1={x} y1={padding + 5 * cellSize} x2={x} y2={padding + 9 * cellSize} stroke={lineColor} strokeWidth={1} />,
+        <path
+          key={`sp-${r}-${c}-${sx}-${sy}`}
+          d={`M ${gx + sx * arm} ${gy} H ${gx} V ${gy + sy * arm}`}
+          fill="none"
+          stroke={lineColor}
+          strokeWidth={starStroke}
+          strokeLinecap="square"
+          opacity={0.78}
+        />,
       );
     }
   }
 
-  // Palace diagonals — X-shaped, #8B4513.
-  // Both palaces are mirror images about the river, so these screen-space
-  // coordinates need no flip: the top X is Black's palace (rows 7-9), the
-  // bottom X is Red's (rows 0-2).
-  const pLeft = padding + 3 * cellSize;
-  const pRight = padding + 5 * cellSize;
-  const pTopY = padding + 0 * cellSize;
-  const pTopBotY = padding + 2 * cellSize;
-  lines.push(<line key="pald1" x1={pLeft} y1={pTopY} x2={pRight} y2={pTopBotY} stroke={palaceColor} strokeWidth={1} />);
-  lines.push(<line key="pald2" x1={pRight} y1={pTopY} x2={pLeft} y2={pTopBotY} stroke={palaceColor} strokeWidth={1} />);
-
-  const pBotY = padding + 7 * cellSize;
-  const pBotBotY = padding + 9 * cellSize;
-  lines.push(<line key="pald3" x1={pLeft} y1={pBotY} x2={pRight} y2={pBotBotY} stroke={palaceColor} strokeWidth={1} />);
-  lines.push(<line key="pald4" x1={pRight} y1={pBotY} x2={pLeft} y2={pBotBotY} stroke={palaceColor} strokeWidth={1} />);
-
-  // River text — serif, #5c3d1a, wide letter-spacing
+  // River calligraphy (楚河 漢界)
   const riverY = padding + 4.5 * cellSize;
-  const fontSize = cellSize * 0.5;
+  const riverFontSize = cellSize * 0.46;
   lines.push(
-    <text key="river-left" x={padding + 1.2 * cellSize} y={riverY} fontSize={fontSize} fill={riverColor} textAnchor="middle" dominantBaseline="middle" fontFamily="Ma Shan Zheng, serif" fontWeight="bold" letterSpacing={cellSize * 0.15}>
+    <text
+      key="river-left"
+      x={padding + 1.85 * cellSize}
+      y={riverY}
+      fontSize={riverFontSize}
+      fill={riverColor}
+      opacity={0.82}
+      textAnchor="middle"
+      dominantBaseline="central"
+      fontFamily="Ma Shan Zheng, Noto Serif SC, serif"
+      letterSpacing={cellSize * 0.16}
+      style={{ userSelect: 'none' }}
+    >
       {t('board.river.chu')}
     </text>,
-  );
-  lines.push(
-    <text key="river-right" x={padding + 6.8 * cellSize} y={riverY} fontSize={fontSize} fill={riverColor} textAnchor="middle" dominantBaseline="middle" fontFamily="Ma Shan Zheng, serif" fontWeight="bold" letterSpacing={cellSize * 0.15}>
+    <text
+      key="river-right"
+      x={padding + 6.15 * cellSize}
+      y={riverY}
+      fontSize={riverFontSize}
+      fill={riverColor}
+      opacity={0.82}
+      textAnchor="middle"
+      dominantBaseline="central"
+      fontFamily="Ma Shan Zheng, Noto Serif SC, serif"
+      letterSpacing={cellSize * 0.16}
+      style={{ userSelect: 'none' }}
+    >
       {t('board.river.han')}
     </text>,
   );
 
-  // Coordinates — in the outer zone, symmetric on all four sides
+  // Coordinates routed through colToX / rowToY so flipping stays 100% accurate
   if (showCoordinates) {
-    const labelSize = Math.max(8, Math.min(14, Math.round(cellSize * 0.2)));
-    const labelColor = '#5c3d1a';
-    const labelOpacity = 0.8;
+    const labelSize = Math.max(9, Math.min(11, Math.round(cellSize * 0.18)));
+    const labelColor = '#5C3E1E';
+    const labelOpacity = 0.78;
     const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'];
-    const o = padding * 0.20; // offset from SVG edge — identical top/bottom/left/right
+    const edgeOffset = padding * 0.24;
 
-    // Column labels: top and bottom — same distance from SVG edge
-    const colTopY = o;
-    const gridBot = padding + 9 * cellSize;
-    const colBotY = gridBot + padding * 0.80; // = svgHeight - o
+    const colTopY = edgeOffset;
+    const colBotY = gridBottom + padding * 0.76;
     for (let col = 0; col < 9; col++) {
-      const x = padding + col * cellSize;
-      lines.push(<text key={`ct${col}`} x={x} y={colTopY} fontSize={labelSize} fill={labelColor} opacity={labelOpacity} textAnchor="middle" fontFamily="system-ui, sans-serif">{files[col]}</text>);
-      lines.push(<text key={`cb${col}`} x={x} y={colBotY} fontSize={labelSize} fill={labelColor} opacity={labelOpacity} textAnchor="middle" fontFamily="system-ui, sans-serif">{files[col]}</text>);
+      const x = colToX(col, cellSize, padding, flipped);
+      lines.push(
+        <text
+          key={`ct${col}`}
+          x={x}
+          y={colTopY}
+          fontSize={labelSize}
+          fill={labelColor}
+          opacity={labelOpacity}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fontFamily="Be Vietnam Pro, system-ui, sans-serif"
+          fontWeight={600}
+          style={{ userSelect: 'none' }}
+        >
+          {files[col]}
+        </text>,
+        <text
+          key={`cb${col}`}
+          x={x}
+          y={colBotY}
+          fontSize={labelSize}
+          fill={labelColor}
+          opacity={labelOpacity}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fontFamily="Be Vietnam Pro, system-ui, sans-serif"
+          fontWeight={600}
+          style={{ userSelect: 'none' }}
+        >
+          {files[col]}
+        </text>,
+      );
     }
 
-    // Row labels: left and right — same distance from SVG edge.
-    // Routed through rowToY so rank 0 (Red's back rank) labels the BOTTOM line.
-    const rowLeftX = o;
-    const gridRight = padding + 8 * cellSize;
-    const rowRightX = gridRight + padding * 0.80; // = svgWidth - o
+    const rowLeftX = edgeOffset;
+    const rowRightX = gridRight + padding * 0.76;
     for (let row = 0; row < 10; row++) {
-      const y = rowToY(row, cellSize, padding);
-      lines.push(<text key={`rl${row}`} x={rowLeftX} y={y} fontSize={labelSize} fill={labelColor} opacity={labelOpacity} textAnchor="middle" dominantBaseline="middle" fontFamily="system-ui, sans-serif">{row}</text>);
-      lines.push(<text key={`rr${row}`} x={rowRightX} y={y} fontSize={labelSize} fill={labelColor} opacity={labelOpacity} textAnchor="middle" dominantBaseline="middle" fontFamily="system-ui, sans-serif">{row}</text>);
+      const y = rowToY(row, cellSize, padding, flipped);
+      lines.push(
+        <text
+          key={`rl${row}`}
+          x={rowLeftX}
+          y={y}
+          fontSize={labelSize}
+          fill={labelColor}
+          opacity={labelOpacity}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fontFamily="Be Vietnam Pro, system-ui, sans-serif"
+          fontWeight={600}
+          style={{ userSelect: 'none' }}
+        >
+          {row}
+        </text>,
+        <text
+          key={`rr${row}`}
+          x={rowRightX}
+          y={y}
+          fontSize={labelSize}
+          fill={labelColor}
+          opacity={labelOpacity}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fontFamily="Be Vietnam Pro, system-ui, sans-serif"
+          fontWeight={600}
+          style={{ userSelect: 'none' }}
+        >
+          {row}
+        </text>,
+      );
     }
   }
 

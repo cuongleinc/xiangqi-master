@@ -1,67 +1,143 @@
 import { create } from 'zustand';
-import type { MatchType } from '@repo/shared';
+import { AI_LEVELS, Color } from '@repo/shared';
+import type { Difficulty } from '@repo/shared';
 
 interface SettingsStoreState {
-  difficulty: string;
-  matchType: MatchType;
-  soundEnabled: boolean;
+  difficulty: Difficulty;
+  playerColor: Color;
+  sfxEnabled: boolean;
+  musicEnabled: boolean;
   showLegalMoves: boolean;
   showCoordinates: boolean;
+  showEvalBar: boolean;
+  coachMode: boolean;
   flipBoard: boolean;
 
-  setDifficulty: (d: string) => void;
-  setMatchType: (m: MatchType) => void;
-  toggleSound: () => void;
+  setDifficulty: (d: Difficulty) => void;
+  setPlayerColor: (c: Color) => void;
+  toggleSfx: () => void;
+  toggleMusic: () => void;
   toggleLegalMoves: () => void;
   toggleCoordinates: () => void;
+  toggleEvalBar: () => void;
+  toggleCoachMode: () => void;
   toggleFlip: () => void;
 }
 
-const STORAGE_KEY = 'xiangqi-settings';
+const STORAGE_KEY = 'xiangqi-settings-v2';
+const LEGACY_STORAGE_KEY = 'xiangqi-settings';
+
+function migrateDifficulty(raw: unknown): Difficulty {
+  if (typeof raw === 'string') {
+    if ((AI_LEVELS as readonly string[]).includes(raw)) {
+      return raw as Difficulty;
+    }
+    switch (raw) {
+      case 'easy': return 'novice';
+      case 'medium': return 'club';
+      case 'hard': return 'advanced';
+      case 'expert': return 'master';
+    }
+  }
+  return 'club';
+}
 
 function loadSettings(): Partial<SettingsStoreState> {
   try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored ? JSON.parse(stored) : {};
+    const rawV2 = localStorage.getItem(STORAGE_KEY);
+    if (rawV2) {
+      const parsed = JSON.parse(rawV2);
+      return {
+        ...parsed,
+        difficulty: migrateDifficulty(parsed.difficulty),
+        playerColor: parsed.playerColor === Color.BLACK ? Color.BLACK : Color.RED,
+      };
+    }
+    const rawLegacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (rawLegacy) {
+      const parsed = JSON.parse(rawLegacy);
+      return {
+        difficulty: migrateDifficulty(parsed.difficulty),
+        musicEnabled: parsed.soundEnabled ?? false,
+        showLegalMoves: parsed.showLegalMoves ?? true,
+        showCoordinates: parsed.showCoordinates ?? true,
+        flipBoard: parsed.flipBoard ?? false,
+      };
+    }
   } catch {
-    return {};
+    // ignore storage errors
   }
+  return {};
 }
 
-function saveSettings(state: Partial<SettingsStoreState>): void {
+function saveSettings(state: SettingsStoreState): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      difficulty: state.difficulty,
-      matchType: state.matchType,
-      soundEnabled: state.soundEnabled,
-      showLegalMoves: state.showLegalMoves,
-      showCoordinates: state.showCoordinates,
-      flipBoard: state.flipBoard,
-    }));
-  } catch { /* ignore */ }
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        difficulty: state.difficulty,
+        playerColor: state.playerColor,
+        sfxEnabled: state.sfxEnabled,
+        musicEnabled: state.musicEnabled,
+        showLegalMoves: state.showLegalMoves,
+        showCoordinates: state.showCoordinates,
+        showEvalBar: state.showEvalBar,
+        coachMode: state.coachMode,
+        flipBoard: state.flipBoard,
+      }),
+    );
+  } catch {
+    // ignore storage errors
+  }
 }
 
 const saved = loadSettings();
 
-// Stale localStorage from removed modes ('pvp', 'cvc') — fall back to 'pvc'
-const rawMatchType = saved.matchType as string | undefined;
-const savedMatchType: MatchType =
-  rawMatchType === 'pvc' || rawMatchType === 'analysis'
-    ? rawMatchType
-    : 'pvc';
-
 export const useSettingsStore = create<SettingsStoreState>((set, get) => ({
-  difficulty: saved.difficulty || 'medium',
-  matchType: savedMatchType,
-  soundEnabled: saved.soundEnabled ?? false,
+  difficulty: saved.difficulty ?? 'club',
+  playerColor: saved.playerColor ?? Color.RED,
+  sfxEnabled: saved.sfxEnabled ?? true,
+  musicEnabled: saved.musicEnabled ?? false,
   showLegalMoves: saved.showLegalMoves ?? true,
   showCoordinates: saved.showCoordinates ?? true,
+  showEvalBar: saved.showEvalBar ?? true,
+  coachMode: saved.coachMode ?? true,
   flipBoard: saved.flipBoard ?? false,
 
-  setDifficulty: (d) => { set({ difficulty: d }); saveSettings(get()); },
-  setMatchType: (m) => { set({ matchType: m }); saveSettings(get()); },
-  toggleSound: () => { set({ soundEnabled: !get().soundEnabled }); saveSettings(get()); },
-  toggleLegalMoves: () => { set({ showLegalMoves: !get().showLegalMoves }); saveSettings(get()); },
-  toggleCoordinates: () => { set({ showCoordinates: !get().showCoordinates }); saveSettings(get()); },
-  toggleFlip: () => { set({ flipBoard: !get().flipBoard }); saveSettings(get()); },
+  setDifficulty: (d) => {
+    set({ difficulty: d });
+    saveSettings(get());
+  },
+  setPlayerColor: (c) => {
+    set({ playerColor: c });
+    saveSettings(get());
+  },
+  toggleSfx: () => {
+    set({ sfxEnabled: !get().sfxEnabled });
+    saveSettings(get());
+  },
+  toggleMusic: () => {
+    set({ musicEnabled: !get().musicEnabled });
+    saveSettings(get());
+  },
+  toggleLegalMoves: () => {
+    set({ showLegalMoves: !get().showLegalMoves });
+    saveSettings(get());
+  },
+  toggleCoordinates: () => {
+    set({ showCoordinates: !get().showCoordinates });
+    saveSettings(get());
+  },
+  toggleEvalBar: () => {
+    set({ showEvalBar: !get().showEvalBar });
+    saveSettings(get());
+  },
+  toggleCoachMode: () => {
+    set({ coachMode: !get().coachMode });
+    saveSettings(get());
+  },
+  toggleFlip: () => {
+    set({ flipBoard: !get().flipBoard });
+    saveSettings(get());
+  },
 }));

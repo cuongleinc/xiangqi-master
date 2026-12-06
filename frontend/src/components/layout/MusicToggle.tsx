@@ -1,79 +1,49 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { useSettingsStore } from '../../stores/settings.store';
 import { retryPlayer } from './BackgroundMusic';
 
-/**
- * Speaker icon — matches the gold/cream aesthetic of the UI.
- * Styled consistently with LanguageSwitcher: gold glow when active, dim when off.
- */
-const SpeakerOn = () => (
+const MusicNoteIcon = ({ active }: { active: boolean }) => (
   <svg
-    width="18"
-    height="18"
+    width="16"
+    height="16"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="1.8"
+    strokeWidth="1.9"
     strokeLinecap="round"
     strokeLinejoin="round"
   >
-    <path d="M11 5 6 9H2v6h4l5 4V5Z" />
-    <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+    <path d="M9 18V5l12-2v13" />
+    <circle cx="6" cy="18" r="3" />
+    <circle cx="18" cy="16" r="3" />
+    {!active && <line x1="2" y1="2" x2="22" y2="22" strokeWidth="2" />}
   </svg>
 );
 
-const SpeakerOff = () => (
-  <svg
-    width="18"
-    height="18"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M11 5 6 9H2v6h4l5 4V5Z" />
-    <line x1="23" y1="9" x2="17" y2="15" />
-    <line x1="17" y1="9" x2="23" y2="15" />
-  </svg>
-);
-
-/**
- * MusicToggle — a small icon button to enable/disable background music.
- * Matches the LanguageSwitcher aesthetic: gold border/glow when active,
- * dim/transparent when off. Sits naturally alongside other header controls.
- */
 export const MusicToggle: React.FC = () => {
-  const soundEnabled = useSettingsStore((s) => s.soundEnabled);
-  const toggleSound = useSettingsStore((s) => s.toggleSound);
+  const { t } = useTranslation();
+  const musicEnabled = useSettingsStore((s) => s.musicEnabled);
+  const toggleMusic = useSettingsStore((s) => s.toggleMusic);
 
-  // Toggle, then — when enabling — kick off playback synchronously inside
-  // this very click (a user gesture), since effect-driven play() is blocked
-  // by browser autoplay policies (iOS Safari especially).
   const handleClick = () => {
-    const next = !soundEnabled;
-    toggleSound();
+    const next = !musicEnabled;
+    toggleMusic();
     if (next) retryPlayer();
   };
 
   return (
     <button
       onClick={handleClick}
-      title={soundEnabled ? 'Mute music' : 'Enable music'}
-      className={`px-2.5 py-1.5 rounded-md transition-all duration-200 ${
-        soundEnabled
-          ? 'bg-gold/25 text-gold-light border border-gold/60'
-          : 'text-cream-dim/40 hover:text-cream-dim/80 border border-transparent hover:border-gold/25 hover:scale-110'
+      title={musicEnabled ? t('header.musicOn') : t('header.musicOff')}
+      aria-label={musicEnabled ? t('header.musicOn') : t('header.musicOff')}
+      className={`p-1.5 sm:p-2 rounded-lg border transition-all duration-150 ${
+        musicEnabled
+          ? 'bg-brass/15 text-brass-light border-brass/50'
+          : 'bg-ink-card/80 text-ivory-muted border-ink-border hover:text-ivory hover:border-brass/30'
       }`}
-      style={
-        soundEnabled
-          ? { boxShadow: '0 0 8px rgba(212,168,67,0.25)' }
-          : undefined
-      }
     >
-      {soundEnabled ? <SpeakerOn /> : <SpeakerOff />}
+      <MusicNoteIcon active={musicEnabled} />
     </button>
   );
 };

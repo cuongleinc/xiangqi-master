@@ -8,20 +8,9 @@ interface LastMoveHighlightProps {
   toCol: number;
   cellSize: number;
   padding: number;
+  flipped: boolean;
 }
 
-/**
- * Renders circular halo highlights on the source and destination
- * of the most recent move — matching the circular piece geometry.
- *
- * Source (empty): filled circle + border ring — clearly marks where
- *   the piece moved from.
- * Destination (piece on top): larger circle + border ring — sits
- *   behind the piece, visible as a soft halo around it.
- *
- * Both are drawn before pieces in the SVG layer order, so the
- * destination halo naturally sits underneath the piece.
- */
 export const LastMoveHighlight: React.FC<LastMoveHighlightProps> = ({
   fromRow,
   fromCol,
@@ -29,59 +18,45 @@ export const LastMoveHighlight: React.FC<LastMoveHighlightProps> = ({
   toCol,
   cellSize,
   padding,
+  flipped,
 }) => {
-  const cxFrom = colToX(fromCol, cellSize, padding);
-  const cyFrom = rowToY(fromRow, cellSize, padding);
-  const cxTo = colToX(toCol, cellSize, padding);
-  const cyTo = rowToY(toRow, cellSize, padding);
+  const cxFrom = colToX(fromCol, cellSize, padding, flipped);
+  const cyFrom = rowToY(fromRow, cellSize, padding, flipped);
+  const cxTo = colToX(toCol, cellSize, padding, flipped);
+  const cyTo = rowToY(toRow, cellSize, padding, flipped);
 
-  // Piece radius is cellSize*0.41. Use slightly larger radii
-  // so the highlight extends just beyond the piece edge.
-  const rFrom = cellSize * 0.46;        // source — empty square, visible disk
-  const rFromBorder = cellSize * 0.47;  // source ring
-  const rTo = cellSize * 0.48;          // dest — larger fill behind piece
-  const rToBorder = cellSize * 0.49;    // dest ring (halo visible around piece)
-  const borderW = cellSize * 0.04;      // ~2.8px at 70px cell
+  const half = cellSize * 0.44;
+  const corner = cellSize * 0.16;
+  const strokeW = Math.max(1.5, cellSize * 0.032);
+
+  const renderBrackets = (cx: number, cy: number, color: string) => (
+    <g stroke={color} strokeWidth={strokeW} fill="none" strokeLinecap="round">
+      <path d={`M ${cx - half} ${cy - half + corner} V ${cy - half} H ${cx - half + corner}`} />
+      <path d={`M ${cx + half - corner} ${cy - half} H ${cx + half} V ${cy - half + corner}`} />
+      <path d={`M ${cx - half} ${cy + half - corner} V ${cy + half} H ${cx - half + corner}`} />
+      <path d={`M ${cx + half - corner} ${cy + half} H ${cx + half} V ${cy + half - corner}`} />
+    </g>
+  );
 
   return (
-    <g>
-      {/* ── Source square (empty — piece moved away) ── */}
-      {/* Filled circle — clearly visible where the piece was */}
+    <g style={{ pointerEvents: 'none' }}>
+      {/* Subtle origin marker */}
       <circle
         cx={cxFrom}
         cy={cyFrom}
-        r={rFrom}
-        fill="rgba(255, 193, 7, 0.50)"
-        stroke="none"
+        r={cellSize * 0.12}
+        fill="rgba(78, 159, 118, 0.55)"
       />
-      {/* Border ring */}
-      <circle
-        cx={cxFrom}
-        cy={cyFrom}
-        r={rFromBorder}
-        fill="none"
-        stroke="rgba(255, 179, 0, 0.90)"
-        strokeWidth={borderW}
-      />
+      {renderBrackets(cxFrom, cyFrom, 'rgba(78, 159, 118, 0.72)')}
 
-      {/* ── Destination square (piece sits on top — ring shows as halo) ── */}
-      {/* Filled circle — center hidden by piece, edge glows around it */}
+      {/* Destination glow behind piece */}
       <circle
         cx={cxTo}
         cy={cyTo}
-        r={rTo}
-        fill="rgba(255, 193, 7, 0.60)"
-        stroke="none"
+        r={cellSize * 0.47}
+        fill="rgba(212, 175, 106, 0.34)"
       />
-      {/* Border ring — visible halo around the piece */}
-      <circle
-        cx={cxTo}
-        cy={cyTo}
-        r={rToBorder}
-        fill="none"
-        stroke="rgba(255, 179, 0, 0.95)"
-        strokeWidth={borderW * 1.15}
-      />
+      {renderBrackets(cxTo, cyTo, 'rgba(180, 128, 36, 0.85)')}
     </g>
   );
 };

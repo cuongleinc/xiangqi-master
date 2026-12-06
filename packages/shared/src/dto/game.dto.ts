@@ -1,6 +1,8 @@
+import type { Difficulty } from '../types/game.types';
+
 // Game DTOs - simple validation schemas (class-validator decorators added in api package)
 export interface CreateGameDto {
-  difficulty?: 'easy' | 'medium' | 'hard' | 'expert';
+  difficulty?: Difficulty;
 }
 
 export interface MakeMoveDto {

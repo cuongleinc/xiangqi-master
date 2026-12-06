@@ -15,30 +15,26 @@ export const ConfirmDialog: React.FC = () => {
     confirmCallback?.();
   };
 
-  const handleCancel = () => {
-    clearConfirm();
-  };
-
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[250]" onClick={handleCancel}>
+    <div
+      className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center z-[250] p-4"
+      onClick={clearConfirm}
+    >
       <div
-        className="bg-lacquer border border-gold/40 rounded-xl p-6 max-w-sm mx-4 text-center shadow-2xl"
-        style={{ boxShadow: '0 0 40px rgba(212,168,67,0.15)' }}
+        className="animate-modal-in bg-ink-elevated border border-brass/40 rounded-2xl p-6 max-w-sm w-full text-center shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <p className="text-cream font-serif text-sm leading-relaxed mb-6">
-          {confirmMessage}
-        </p>
-        <div className="flex gap-3 justify-center">
+        <p className="text-ivory text-sm leading-relaxed mb-5">{confirmMessage}</p>
+        <div className="flex gap-2.5 justify-center">
           <button
-            onClick={handleCancel}
-            className="px-6 py-2 bg-transparent border border-gold/30 hover:border-gold/60 text-cream-dim hover:text-cream rounded-lg text-sm font-serif transition-colors"
+            onClick={clearConfirm}
+            className="flex-1 py-2.5 px-4 bg-ink-card border border-ink-border hover:border-brass/40 text-ivory-muted hover:text-ivory rounded-xl text-xs font-semibold transition-colors"
           >
             {t('confirm.cancel')}
           </button>
           <button
             onClick={handleConfirm}
-            className="px-6 py-2 bg-gold hover:bg-gold-light text-ebony font-bold rounded-lg text-sm font-serif transition-colors"
+            className="flex-1 py-2.5 px-4 bg-brass hover:bg-brass-light text-ink font-bold rounded-xl text-xs transition-colors"
           >
             {t('confirm.ok')}
           </button>

@@ -1,0 +1,13 @@
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+  Cross-Origin-Resource-Policy: same-origin
+
+/engine/pikafish/worker.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/engine/pikafish/pikafish.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/engine/pikafish/pikafish.wasm
+  Cache-Control: public, max-age=31536000, immutable

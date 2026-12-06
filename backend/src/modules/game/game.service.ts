@@ -12,10 +12,12 @@ import { Color, STARTING_FEN, DEFAULT_THRESHOLDS } from '@repo/shared';
 import type { Difficulty } from '@repo/shared';
 
 const DIFFICULTY_MOVETIME: Record<string, number> = {
-  easy: 100,
-  medium: 500,
-  hard: 1500,
-  expert: 5000,
+  novice: 150,
+  beginner: 250,
+  club: 450,
+  advanced: 900,
+  master: 1600,
+  grandmaster: 3000,
 };
 
 @Injectable()
@@ -30,12 +32,12 @@ export class GameService {
     private readonly engineService: EngineService,
   ) {}
 
-  async createGame(difficulty: string = 'medium', matchType: string = 'pvc'): Promise<{ gameId: string; fen: string }> {
+  async createGame(difficulty: string = 'club'): Promise<{ gameId: string; fen: string }> {
     const game = this.gameRepo.create({
       currentFen: STARTING_FEN,
       difficulty,
-      matchType,
-      hintsRemaining: matchType === 'pvc' ? 3 : 0, // hints only for PvC
+      matchType: 'pvc',
+      hintsRemaining: 3,
     });
     const saved = await this.gameRepo.save(game);
 
@@ -144,7 +146,7 @@ export class GameService {
       });
     }
 
-    if (!isGameOver && game.matchType === 'pvc') {
+    if (!isGameOver) {
       game.aiThinking = true;
       game.recentAiMove = null;
       await this.gameRepo.save(game);
@@ -361,11 +363,8 @@ export class GameService {
       throw new Error('No moves to undo');
     }
 
-    // For PvC: undo both AI move and human move so the human can retry
-    let undoCount = 1;
-    if (game.matchType === 'pvc') {
-      undoCount = Math.min(2, allMoves.length);
-    }
+    // Undo both AI move and human move so the human can retry
+    const undoCount = Math.min(2, allMoves.length);
 
     // Restore FEN to before the first undone move
     const firstUndoneMove = allMoves[undoCount - 1]!;

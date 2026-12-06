@@ -55,6 +55,14 @@ apps/web/node_modules/.vite/
 # Engine
 pikafish.nnue
 *.nnue
+.pikafish-assets/
+
+# Cloudflare Wrangler local state & secrets
+.wrangler/
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
 
 # Temp
 /tmp/

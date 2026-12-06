@@ -4,7 +4,7 @@ import { SUPPORTED_LANGUAGES, setLocale, getCurrentLocale } from '../../i18n';
 import type { SupportedLocale } from '../../i18n';
 
 export const LanguageSwitcher: React.FC = () => {
-  const { i18n } = useTranslation();
+  useTranslation(); // subscribe to language changes
   const current = getCurrentLocale();
 
   const handleChange = (locale: SupportedLocale) => {
@@ -12,7 +12,11 @@ export const LanguageSwitcher: React.FC = () => {
   };
 
   return (
-    <div className="flex items-center gap-2">
+    <div
+      className="inline-flex items-center rounded-lg bg-ink-card/90 border border-ink-border p-0.5 gap-0.5"
+      role="group"
+      aria-label="Language"
+    >
       {SUPPORTED_LANGUAGES.map((lang) => {
         const isActive = current === lang.code;
         return (
@@ -20,14 +24,13 @@ export const LanguageSwitcher: React.FC = () => {
             key={lang.code}
             onClick={() => handleChange(lang.code)}
             title={lang.label}
-            className={`text-lg px-2.5 py-1.5 rounded-md transition-all duration-200 ${
+            className={`px-1.5 sm:px-2 py-1 rounded-md text-[11px] font-semibold tracking-wide transition-all duration-150 ${
               isActive
-                ? 'bg-gold/25 text-gold-light border border-gold/60 shadow-sm'
-                : 'text-cream-dim/40 hover:text-cream-dim/80 border border-transparent hover:border-gold/25 hover:scale-110 grayscale-[30%] hover:grayscale-0'
+                ? 'bg-brass text-ink shadow-sm'
+                : 'text-ivory-muted hover:text-ivory hover:bg-ink-hover/70'
             }`}
-            style={isActive ? { boxShadow: '0 0 8px rgba(212,168,67,0.25)' } : undefined}
           >
-            {lang.flag}
+            {lang.short}
           </button>
         );
       })}

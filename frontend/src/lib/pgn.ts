@@ -1,11 +1,15 @@
 import { uciToReadable } from './notation';
-import type { MoveRecordData } from '../stores/game.store';
+import { AI_LEVEL_CONFIG, Color } from '@repo/shared';
+import type { Difficulty } from '@repo/shared';
+import type { SavedMoveRecord } from './storage';
 
 interface PgnGameData {
   gameId: string;
   fen: string;
   status: string;
-  moves: MoveRecordData[];
+  difficulty: Difficulty;
+  playerColor: Color;
+  moves: SavedMoveRecord[];
 }
 
 function resultString(status: string): string {
@@ -25,25 +29,24 @@ function todayDate(): string {
   return `${y}.${m}.${day}`;
 }
 
-/**
- * Build a PGN-style export string for a Xiangqi game.
- * Uses the same WXF notation as the MOVES panel (uciToReadable).
- */
 export function buildPgn(data: PgnGameData): string {
-  const { gameId, fen, status, moves } = data;
-  const lines: string[] = [];
+  const { fen, status, difficulty, playerColor, moves } = data;
+  const cfg = AI_LEVEL_CONFIG[difficulty];
+  const aiLabel = `Xiangqi Master AI (Lv.${cfg.level} ${cfg.id} · ${cfg.elo})`;
+  const redName = playerColor === Color.RED ? 'Player' : aiLabel;
+  const blackName = playerColor === Color.BLACK ? 'Player' : aiLabel;
 
-  // Headers
-  lines.push('[Event "Casual Game"]');
-  lines.push('[Site "Xiangqi Master"]');
-  lines.push(`[Date "${todayDate()}"]`);
-  lines.push('[Red "Player 1"]');
-  lines.push('[Black "Player 2"]');
-  lines.push(`[Result "${resultString(status)}"]`);
-  lines.push(`[FEN "${fen}"]`);
-  lines.push('');
+  const lines: string[] = [
+    '[Event "AI Training Match"]',
+    '[Site "Xiangqi Master"]',
+    `[Date "${todayDate()}"]`,
+    `[Red "${redName}"]`,
+    `[Black "${blackName}"]`,
+    `[Result "${resultString(status)}"]`,
+    `[FEN "${fen}"]`,
+    '',
+  ];
 
-  // Movetext — paired rows: "1. C2=5 H8-2  2. ..."
   const movetextLines: string[] = [];
   for (let i = 0; i < moves.length; i += 2) {
     const moveNum = Math.floor(i / 2) + 1;
@@ -60,7 +63,6 @@ export function buildPgn(data: PgnGameData): string {
     movetextLines.push(line);
   }
 
-  // Add result at end of movetext
   const result = resultString(status);
   if (movetextLines.length > 0) {
     movetextLines[movetextLines.length - 1] += ` ${result}`;
@@ -74,16 +76,13 @@ export function buildPgn(data: PgnGameData): string {
   return lines.join('\n');
 }
 
-/**
- * Trigger a .pgn file download in the browser.
- */
 export function downloadPgn(data: PgnGameData): void {
   const pgn = buildPgn(data);
   const blob = new Blob([pgn], { type: 'text/plain;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `xiangqi-master-${data.gameId.slice(0, 8)}-${todayDate()}.pgn`;
+  a.download = `xiangqi-master-lv${AI_LEVEL_CONFIG[data.difficulty].level}-${todayDate()}.pgn`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

@@ -1,177 +1,112 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { Color } from '@repo/shared';
 import { useGameStore } from '../../stores/game.store';
-import { gameApi } from '../../api/game.api';
-import { analysisApi } from '../../api/analysis.api';
 import { useUiStore } from '../../stores/ui.store';
-import { FILE_MAP } from '@repo/shared';
-import { downloadPgn } from '../../lib/pgn';
-
-const btnBase = 'w-full py-3 px-5 font-medium text-sm tracking-[0.03em] rounded-md transition-all duration-200 font-serif';
 
 export const GameToolbar: React.FC = () => {
   const { t } = useTranslation();
-  const gameId = useGameStore((s) => s.gameId);
-  const fen = useGameStore((s) => s.fen);
   const hintsRemaining = useGameStore((s) => s.hintsRemaining);
   const isAiThinking = useGameStore((s) => s.isAiThinking);
-  const matchType = useGameStore((s) => s.matchType);
   const moveCount = useGameStore((s) => s.moveCount);
-  const makeMove = useGameStore((s) => s.makeMove);
+  const status = useGameStore((s) => s.status);
+  const turn = useGameStore((s) => s.turn);
+  const playerColor = useGameStore((s) => s.playerColor);
+  const requestHint = useGameStore((s) => s.requestHint);
   const undoMove = useGameStore((s) => s.undoMove);
+  const resign = useGameStore((s) => s.resign);
+
   const openDialog = useUiStore((s) => s.openDialog);
-  const clearAllHighlights = useUiStore((s) => s.clearAllHighlights);
   const clearSelection = useUiStore((s) => s.clearSelection);
   const showHint = useUiStore((s) => s.showHint);
-
   const showConfirm = useUiStore((s) => s.showConfirm);
 
+  const canHint =
+    status === 'playing' &&
+    !isAiThinking &&
+    turn === playerColor &&
+    hintsRemaining > 0;
+
+  const canUndo =
+    status === 'playing' &&
+    moveCount > 0 &&
+    !(playerColor === Color.BLACK && moveCount === 1);
+
+  const canResign = status === 'playing';
+
+  const handleHint = async () => {
+    if (!canHint) return;
+    const hint = await requestHint();
+    if (hint) {
+      clearSelection();
+      showHint(hint.from, hint.to);
+    }
+  };
+
   const handleNewGame = () => {
-    if (moveCount > 0) {
+    if (status === 'playing' && moveCount > 0) {
       showConfirm(t('confirm.newGame'), () => openDialog('newGame'));
     } else {
       openDialog('newGame');
     }
   };
 
-  const handleHint = async () => {
-    if (!gameId || hintsRemaining <= 0) return;
-    try {
-      const data = await gameApi.getHint(gameId);
-      const uci: string = data.bestMove;
-      const fromFile = FILE_MAP[uci[0]!];
-      const fromRank = parseInt(uci[1]!, 10);
-      const toFile = FILE_MAP[uci[2]!];
-      const toRank = parseInt(uci[3]!, 10);
-      if (fromFile === undefined || toFile === undefined || isNaN(fromRank) || isNaN(toRank)) return;
-      clearSelection(); // ensure mutually exclusive with piece selection
-      showHint([fromRank, fromFile], [toRank, toFile]);
-    } catch { /* ignore */ }
+  const handleResign = () => {
+    if (!canResign) return;
+    showConfirm(t('confirm.resign'), resign);
   };
-
-  const handleBestMove = async () => {
-    if (!fen || !gameId) return;
-    try {
-      const data = await analysisApi.bestMove(fen);
-      if (data.bestMove) {
-        clearAllHighlights();
-        await makeMove(data.bestMove);
-      }
-    } catch { /* ignore */ }
-  };
-
-  const handleUndo = async () => {
-    if (!gameId) return;
-    try {
-      await undoMove();
-    } catch { /* ignore */ }
-  };
-
-  const moves = useGameStore((s) => s.moves);
-  const estatus = useGameStore((s) => s.status);
-
-  const handleExportPgn = () => {
-    if (!gameId || !fen) return;
-    downloadPgn({ gameId, fen, status: estatus, moves });
-  };
-
-  const isAnalysis = matchType === 'analysis';
 
   return (
-    <div className="grid grid-cols-2 gap-3 lg:flex lg:flex-col lg:gap-3">
-      {/* New Game */}
+    <div className="grid grid-cols-2 gap-2">
+      {/* Hint */}
       <button
-        onClick={handleNewGame}
-        className={`${btnBase} text-gold-light border border-gold shadow-sm`}
-        style={{
-          background: 'linear-gradient(135deg, #8B1A1A 0%, #c0392b 100%)',
-          boxShadow: '0 2px 8px rgba(139,26,26,0.3)',
-        }}
-        onMouseEnter={(e) => (e.currentTarget.style.filter = 'brightness(1.12)')}
-        onMouseLeave={(e) => (e.currentTarget.style.filter = 'brightness(1)')}
+        onClick={handleHint}
+        disabled={!canHint}
+        className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg border border-brass/40 bg-brass/15 text-brass-light hover:bg-brass/25 disabled:opacity-35 disabled:cursor-not-allowed text-xs font-semibold transition-all"
       >
-        {t('game.newGame')}
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.7.6 1 1.3 1 2.3h6c0-1 .3-1.7 1-2.3A7 7 0 0 0 12 2z" />
+        </svg>
+        <span>{t('game.hint')} ({hintsRemaining})</span>
       </button>
-
-      {/* Hint (PvC only) */}
-      {matchType === 'pvc' && (
-        <button
-          onClick={handleHint}
-          disabled={isAiThinking || hintsRemaining <= 0}
-          className={`${btnBase} text-cream border border-gold/40 shadow-sm disabled:opacity-30 disabled:cursor-not-allowed`}
-          style={{
-            background: 'linear-gradient(135deg, #6b4c1a 0%, #a07020 100%)',
-            boxShadow: '0 2px 8px rgba(107,76,26,0.3)',
-          }}
-          onMouseEnter={(e) => { if (!e.currentTarget.disabled) e.currentTarget.style.filter = 'brightness(1.12)'; }}
-          onMouseLeave={(e) => { if (!e.currentTarget.disabled) e.currentTarget.style.filter = 'brightness(1)'; }}
-        >
-          {t('game.hint')} ({hintsRemaining})
-        </button>
-      )}
-
-      {/* Best Move (Analysis) */}
-      {isAnalysis && (
-        <button
-          onClick={handleBestMove}
-          disabled={isAiThinking || !fen}
-          className={`${btnBase} text-cream border border-gold/40 shadow-sm disabled:opacity-30 disabled:cursor-not-allowed`}
-          style={{
-            background: 'linear-gradient(135deg, #1a5c2a 0%, #2a8c40 100%)',
-            boxShadow: '0 2px 8px rgba(26,92,42,0.3)',
-          }}
-          onMouseEnter={(e) => { if (!e.currentTarget.disabled) e.currentTarget.style.filter = 'brightness(1.12)'; }}
-          onMouseLeave={(e) => { if (!e.currentTarget.disabled) e.currentTarget.style.filter = 'brightness(1)'; }}
-        >
-          {t('game.bestMove')}
-        </button>
-      )}
 
       {/* Undo */}
       <button
-        onClick={handleUndo}
-        disabled={isAiThinking || moveCount === 0}
-        className={`${btnBase} text-cream border border-gold/40 shadow-sm disabled:opacity-30 disabled:cursor-not-allowed`}
-        style={{
-          background: 'linear-gradient(135deg, #4a3520 0%, #7a5530 100%)',
-          boxShadow: '0 2px 8px rgba(74,53,32,0.3)',
-        }}
-        onMouseEnter={(e) => { if (!e.currentTarget.disabled) e.currentTarget.style.filter = 'brightness(1.12)'; }}
-        onMouseLeave={(e) => { if (!e.currentTarget.disabled) e.currentTarget.style.filter = 'brightness(1)'; }}
+        onClick={undoMove}
+        disabled={!canUndo}
+        className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg border border-ink-border bg-ink-card text-ivory hover:bg-ink-hover hover:border-brass/40 disabled:opacity-35 disabled:cursor-not-allowed text-xs font-semibold transition-all"
       >
-        {t('game.undo')}
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M9 14L4 9l5-5" />
+          <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11" />
+        </svg>
+        <span>{t('game.undo')}</span>
       </button>
 
-      {/* Export PGN */}
+      {/* New / Change Level */}
       <button
-        onClick={handleExportPgn}
-        disabled={isAiThinking || !gameId}
-        className={`${btnBase} text-cream-dim border border-gold/30 shadow-sm disabled:opacity-30 disabled:cursor-not-allowed`}
-        style={{
-          background: 'linear-gradient(135deg, #1a2a3a 0%, #2a4a6a 100%)',
-          boxShadow: '0 2px 8px rgba(26,42,58,0.3)',
-        }}
-        onMouseEnter={(e) => { if (!e.currentTarget.disabled) e.currentTarget.style.filter = 'brightness(1.12)'; }}
-        onMouseLeave={(e) => { if (!e.currentTarget.disabled) e.currentTarget.style.filter = 'brightness(1)'; }}
+        onClick={handleNewGame}
+        className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg border border-ink-border bg-ink-card text-ivory hover:bg-ink-hover hover:border-brass/40 text-xs font-semibold transition-all"
       >
-        {t('game.exportPgn')}
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+        <span>{t('game.newGame')}</span>
       </button>
 
-      {/* Sep */}
-      <div className="col-span-2 lg:col-span-1 border-t border-[#3d2010] pt-3 mt-3">
-        <div className="text-[#a07840] text-xs space-y-1 font-mono">
-          <div className="flex justify-between">
-            <span className="text-cream-dim">{t('game.id')}</span>
-            <span>{gameId ? gameId.slice(0, 8) : t('common.notAvailable')}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-cream-dim">{t('game.status')}</span>
-            <span className={isAiThinking ? 'text-gold animate-pulse' : 'text-jade'}>
-              {isAiThinking ? t('game.status.thinking') : t('game.status.ready')}
-            </span>
-          </div>
-        </div>
-      </div>
+      {/* Resign */}
+      <button
+        onClick={handleResign}
+        disabled={!canResign}
+        className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg border border-cinnabar/35 bg-cinnabar/10 text-cinnabar-bright hover:bg-cinnabar/20 disabled:opacity-35 disabled:cursor-not-allowed text-xs font-semibold transition-all"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+          <line x1="4" y1="22" x2="4" y2="15" />
+        </svg>
+        <span>{t('game.resign')}</span>
+      </button>
     </div>
   );
 };

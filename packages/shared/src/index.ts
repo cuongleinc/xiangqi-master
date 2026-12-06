@@ -9,8 +9,8 @@ export { BOARD_COLS, BOARD_ROWS, BOARD_SIZE, STARTING_FEN } from './types/board.
 export type { Position, BoardSquare, FenData } from './types/board.types';
 
 // game.types
-export { DIFFICULTY_MOVETIME } from './types/game.types';
-export type { GameStatus, GameResultReason, Difficulty, MatchType, MoveRecord, GameResult, GameStateData } from './types/game.types';
+export { AI_LEVELS, AI_LEVEL_CONFIG, DIFFICULTY_MOVETIME } from './types/game.types';
+export type { GameStatus, GameResultReason, Difficulty, EngineTier, AiLevelConfig, MoveRecord, GameResult, GameStateData } from './types/game.types';
 
 // analysis.types
 export { MoveClassification, DEFAULT_THRESHOLDS } from './types/analysis.types';

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useGameStore } from './stores/game.store';
 import { useUiStore } from './stores/ui.store';
 import { Header } from './components/layout/Header';
@@ -14,16 +14,21 @@ const App: React.FC = () => {
   const status = useGameStore((s) => s.status);
   const moveCount = useGameStore((s) => s.moveCount);
   const activeDialog = useUiStore((s) => s.activeDialog);
+  const [dismissedGameOverId, setDismissedGameOverId] = useState<string | null>(null);
 
-  // Warn on page reload/close if game is in progress
+  // Reset dismissed state whenever a new game starts
   useEffect(() => {
-    if (!gameId || moveCount === 0) return;
+    setDismissedGameOverId(null);
+  }, [gameId]);
+
+  useEffect(() => {
+    if (!gameId || status !== 'playing' || moveCount === 0) return;
     const handler = (e: BeforeUnloadEvent) => {
       e.preventDefault();
     };
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
-  }, [gameId, moveCount]);
+  }, [gameId, status, moveCount]);
 
   if (!gameId) {
     return (
@@ -35,12 +40,16 @@ const App: React.FC = () => {
     );
   }
 
+  const showGameOver = status !== 'playing' && dismissedGameOverId !== gameId;
+
   return (
-    <div className="min-h-screen bg-[#0d0800] text-cream">
+    <div className="min-h-[100dvh] bg-ink text-ivory">
       <BackgroundMusic screen="main" />
       <Header />
       <GameLayout />
-      {status !== 'playing' && <GameOverDialog />}
+      {showGameOver && (
+        <GameOverDialog onDismiss={() => setDismissedGameOverId(gameId)} />
+      )}
       {activeDialog === 'about' && <AboutDialog />}
       {activeDialog === 'newGame' && <NewGameDialog />}
       <ConfirmDialog />

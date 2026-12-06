@@ -1,56 +1,98 @@
 import React from 'react';
-import { useTranslation } from 'react-i18next';
 import { useAnalysisStore } from '../../stores/analysis.store';
 
 interface EvaluationBarProps {
-  fen: string | null;
   isThinking?: boolean;
   horizontal?: boolean;
+  flipped?: boolean;
 }
 
-export const EvaluationBar: React.FC<EvaluationBarProps> = ({ fen: _fen, isThinking, horizontal = false }) => {
-  const { t } = useTranslation();
-  const evaluation = useAnalysisStore((s) => s.evaluation);
+export const EvaluationBar: React.FC<EvaluationBarProps> = ({
+  isThinking,
+  horizontal = false,
+  flipped = false,
+}) => {
+  const scoreRedCp = useAnalysisStore((s) => s.scoreRedCp);
   const isEvaluating = useAnalysisStore((s) => s.isEvaluating);
 
-  // Score from engine is in centipawns. Convert to pawns for display.
-  const scoreCp = evaluation ?? 0;
-  const displayScore = scoreCp / 100;
-  const clampedScore = Math.max(-10, Math.min(10, displayScore));
-  const redPercent = Math.max(0, Math.min(100, 50 + clampedScore * 5));
+  const cp = scoreRedCp ?? 0;
+  // Smooth sigmoid curve so +/-1.5 pawns shows meaningfully and +/-10 doesn't saturate flat early
+  const redShare = 50 + 48 * Math.tanh(cp / 480);
+  const redPercent = Math.max(4, Math.min(96, redShare));
   const blackPercent = 100 - redPercent;
 
-  const formatScore = (s: number) => {
-    if (s === 0) return '0.00';
-    return s > 0 ? `+${s.toFixed(2)}` : s.toFixed(2);
+  const formatScore = (valCp: number) => {
+    if (Math.abs(valCp) > 25000) {
+      return valCp > 0 ? '+M' : '-M';
+    }
+    const pawns = valCp / 100;
+    if (Math.abs(pawns) < 0.05) return '0.0';
+    return pawns > 0 ? `+${pawns.toFixed(1)}` : pawns.toFixed(1);
   };
 
-  const showLoading = isThinking || isEvaluating;
+  const loading = Boolean(isThinking || isEvaluating);
+  const label = formatScore(cp);
+  const redLeading = cp >= 0;
 
   if (horizontal) {
     return (
-      <div className="w-full flex items-center gap-2">
-        <span className="text-[10px] text-gold-dim font-mono w-14 text-right flex-shrink-0">
-          {showLoading ? t('analysis.evaluating') : formatScore(displayScore)}
+      <div className="w-full flex items-center gap-2.5 px-1">
+        <span
+          className={`text-[11px] font-mono font-semibold w-12 text-right flex-shrink-0 ${
+            redLeading ? 'text-cinnabar-bright' : 'text-ivory-muted'
+          }`}
+        >
+          {loading ? '...' : label}
         </span>
-        <div className="flex-1 h-2.5 bg-ebony rounded-full overflow-hidden relative border border-gold/20">
-          <div className="absolute top-0 bottom-0 left-0 bg-red-chinese/80 transition-all duration-700 ease-in-out" style={{ width: `${blackPercent}%` }} />
-          <div className="absolute top-0 bottom-0 right-0 bg-jade/80 transition-all duration-700 ease-in-out" style={{ width: `${redPercent}%` }} />
-          <div className="absolute top-0 bottom-0 left-1/2 border-l border-gold/40" />
+        <div className="flex-1 h-2.5 rounded-full overflow-hidden flex border border-ink-border bg-[#201D19]">
+          <div
+            className="h-full bg-cinnabar transition-all duration-500 ease-out"
+            style={{ width: `${redPercent}%` }}
+          />
+          <div
+            className="h-full bg-[#2B2823] transition-all duration-500 ease-out"
+            style={{ width: `${blackPercent}%` }}
+          />
         </div>
       </div>
     );
   }
 
+  // Vertical: when unflipped, Red is at BOTTOM and Black is at TOP.
+  // When flipped, Black is at BOTTOM and Red is at TOP.
   return (
-    <div className="flex flex-col items-center w-8 flex-shrink-0">
-      <span className="text-[10px] text-gold-dim font-mono mb-1">
-        {showLoading ? t('analysis.evaluating') : formatScore(displayScore)}
+    <div className="flex flex-col items-center w-8 flex-shrink-0 select-none">
+      <span
+        className={`text-[11px] font-mono font-semibold mb-1.5 ${
+          redLeading ? 'text-cinnabar-bright' : 'text-ivory-muted'
+        }`}
+      >
+        {loading ? '...' : label}
       </span>
-      <div className="flex-1 w-6 bg-ebony rounded-full overflow-hidden relative min-h-[200px] border border-gold/20">
-        <div className="absolute top-0 left-0 right-0 bg-red-chinese/80 transition-all duration-700 ease-in-out" style={{ height: `${blackPercent}%` }} />
-        <div className="absolute bottom-0 left-0 right-0 bg-jade/80 transition-all duration-700 ease-in-out" style={{ height: `${redPercent}%` }} />
-        <div className="absolute top-1/2 left-0 right-0 border-t border-gold/40" />
+      <div className="flex-1 w-4 rounded-full overflow-hidden flex flex-col border border-ink-border bg-[#201D19] min-h-[260px] shadow-inner">
+        {flipped ? (
+          <>
+            <div
+              className="w-full bg-cinnabar transition-all duration-500 ease-out"
+              style={{ height: `${redPercent}%` }}
+            />
+            <div
+              className="w-full bg-[#2B2823] transition-all duration-500 ease-out"
+              style={{ height: `${blackPercent}%` }}
+            />
+          </>
+        ) : (
+          <>
+            <div
+              className="w-full bg-[#2B2823] transition-all duration-500 ease-out"
+              style={{ height: `${blackPercent}%` }}
+            />
+            <div
+              className="w-full bg-cinnabar transition-all duration-500 ease-out"
+              style={{ height: `${redPercent}%` }}
+            />
+          </>
+        )}
       </div>
     </div>
   );

@@ -6,14 +6,25 @@ interface CheckHighlightProps {
   fen: string | null;
   cellSize: number;
   padding: number;
+  flipped: boolean;
 }
 
-export const CheckHighlight: React.FC<CheckHighlightProps> = ({ fen, cellSize, padding }) => {
+export const CheckHighlight: React.FC<CheckHighlightProps> = ({
+  fen,
+  cellSize,
+  padding,
+  flipped,
+}) => {
   if (!fen) return null;
 
-  const parsed = parseFen(fen);
-  const turn = parsed.turn;
+  let parsed;
+  try {
+    parsed = parseFen(fen);
+  } catch {
+    return null;
+  }
 
+  const turn = parsed.turn;
   if (!isInCheck(parsed.board, turn)) return null;
 
   const kingPos = findKing(parsed.board, turn);
@@ -21,21 +32,21 @@ export const CheckHighlight: React.FC<CheckHighlightProps> = ({ fen, cellSize, p
 
   const row = Math.floor(kingPos / 9);
   const col = kingPos % 9;
-  const cx = colToX(col, cellSize, padding);
-  const cy = rowToY(row, cellSize, padding);
-  const r = cellSize * 0.52;
+  const cx = colToX(col, cellSize, padding, flipped);
+  const cy = rowToY(row, cellSize, padding, flipped);
 
   return (
-    <circle
-      cx={cx}
-      cy={cy}
-      r={r}
-      fill="none"
-      stroke="#c44b4b"
-      strokeWidth={cellSize * 0.07}
-      opacity={0.8}
-    >
-      <animate attributeName="opacity" values="0.8;0.2;0.8" dur="0.7s" repeatCount="indefinite" />
-    </circle>
+    <g style={{ pointerEvents: 'none' }}>
+      <circle
+        cx={cx}
+        cy={cy}
+        r={cellSize * 0.54}
+        fill="rgba(224, 82, 72, 0.25)"
+        stroke="#E05248"
+        strokeWidth={Math.max(2, cellSize * 0.05)}
+      >
+        <animate attributeName="opacity" values="0.95;0.35;0.95" dur="0.75s" repeatCount="indefinite" />
+      </circle>
+    </g>
   );
 };

@@ -1,5 +1,15 @@
 # PROJECT: Xiangqi Master
 
+## Status — Phase 2: ✅ Client-Side AI + Cloudflare Workers Free Deployment
+
+The app has been refactored into a **100% zero-server, free Cloudflare Workers Static Assets** training platform focused exclusively on **Player vs AI across 6 calibrated levels** (`novice`, `beginner`, `club`, `advanced`, `master`, `grandmaster`).
+
+- **Frontend + Hybrid In-Browser AI**:
+  - `frontend/src/engine/ai.worker.ts`: Lightweight TypeScript Web Worker engine for Standard levels (`novice`..`advanced`) and graceful fallback.
+  - `frontend/public/engine/pikafish/` + `frontend/src/engine/pikafish-client.ts`: Mainline **Pikafish NNUE WASM** (`pthreads` + `SIMD128`) powering **✦ PREMIUM** levels (`master` 2200 & `grandmaster` 3000), loading `pikafish.nnue` (~50 MB) via Worker R2 route `/r2/pikafish.nnue` (`worker/index.ts`) and caching via Cache API.
+- **UI/UX**: Redesigned as "Imperial Ink & Warm Sandalwood Atelier" (`Be Vietnam Pro` + `Cormorant Garamond` + `Ma Shan Zheng`), with Red/Black side selection, 6-level progression stats (`localStorage`), explicit `✦ PREMIUM` Pikafish WASM + Cloudflare R2 badging & download progress, interactive move replay, live Coach Mode, post-game accuracy review, and responsive desktop/mobile layout.
+- **Deploy**: `pnpm run r2:setup` (one-time R2 NNUE upload) + `pnpm run deploy` builds `@repo/shared`, `@repo/xiangqi-core`, `@repo/web`, and deploys `worker/index.ts` + `frontend/dist` + R2 binding to Cloudflare Workers via `wrangler.toml`.
+
 ## Status — Phase 1: ✅ COMPLETE (Core)
 
 All 13 implementation steps completed. Human vs AI fully functional. UI fully redesigned with "Cổ Phong Hiện Đại" (ancient-meets-modern) aesthetic.

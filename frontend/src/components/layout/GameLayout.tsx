@@ -1,122 +1,191 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Color, STARTING_FEN } from '@repo/shared';
 import { useGameStore } from '../../stores/game.store';
-import { useAnalysisStore } from '../../stores/analysis.store';
-import { Color, MoveClassification } from '@repo/shared';
+import { useSettingsStore } from '../../stores/settings.store';
+import { computeMaterialSummary } from '../../lib/material';
 import { Board } from '../board/Board';
+import { PlayerBanner } from '../game/PlayerBanner';
 import { EvaluationBar } from '../analysis/EvaluationBar';
-import { AnalysisPanel } from '../analysis/AnalysisPanel';
 import { GameToolbar } from '../game/GameToolbar';
 import { MoveList } from '../game/MoveList';
+import { AnalysisPanel } from '../analysis/AnalysisPanel';
 import { StatusBar } from './StatusBar';
 
 export const GameLayout: React.FC = () => {
   const { t } = useTranslation();
+  const [activeTab, setActiveTab] = useState<'moves' | 'coach'>('moves');
+  const [boardWidthPx, setBoardWidthPx] = useState<number | undefined>(undefined);
+
   const fen = useGameStore((s) => s.fen);
+  const turn = useGameStore((s) => s.turn);
+  const playerColor = useGameStore((s) => s.playerColor);
+  const difficulty = useGameStore((s) => s.difficulty);
+  const status = useGameStore((s) => s.status);
   const isAiThinking = useGameStore((s) => s.isAiThinking);
-  const evaluatePosition = useAnalysisStore((s) => s.evaluatePosition);
-  const evaluation = useAnalysisStore((s) => s.evaluation);
-  const setClassification = useAnalysisStore((s) => s.setClassification);
-  const currentTurn: Color = fen?.includes(' w ') ? Color.RED : Color.BLACK;
+  const moves = useGameStore((s) => s.moves);
+  const lastMoveUci = useGameStore((s) => s.lastMoveUci);
+  const viewMoveIndex = useGameStore((s) => s.viewMoveIndex);
+  const setViewMoveIndex = useGameStore((s) => s.setViewMoveIndex);
 
-  // Re-evaluate position whenever the FEN changes (after each move)
-  const prevFenRef = useRef<string | null>(null);
-  const prevEvalRef = useRef<number | null>(null);
-  const evalGenRef = useRef(0);
-  const pendingGenRef = useRef(0);
-  const _epoch = useGameStore((s) => s._epoch);
+  const flipBoard = useSettingsStore((s) => s.flipBoard);
+  const showEvalBar = useSettingsStore((s) => s.showEvalBar);
+  const coachMode = useSettingsStore((s) => s.coachMode);
 
-  // Reset prevEvalRef on undo/new-game to prevent classification with wrong eval pair
-  useEffect(() => {
-    prevEvalRef.current = null;
-  }, [_epoch]);
+  // If player plays Black, seat Black at bottom by default (toggleable with flipBoard)
+  const effectiveFlipped = flipBoard !== (playerColor === Color.BLACK);
 
-  useEffect(() => {
-    if (fen && fen !== prevFenRef.current) {
-      const gen = ++evalGenRef.current;
-      pendingGenRef.current = gen;
-      prevFenRef.current = fen;
-      evaluatePosition(fen);
-    }
-  }, [fen, evaluatePosition]);
+  // Compute displayed FEN / last move when stepping through move history
+  const isViewingHistory = viewMoveIndex !== null && viewMoveIndex < moves.length;
+  const displayedFen = useMemo(() => {
+    if (!isViewingHistory) return fen;
+    if (viewMoveIndex === 0) return STARTING_FEN;
+    return moves[viewMoveIndex - 1]?.fenAfter ?? fen;
+  }, [isViewingHistory, viewMoveIndex, moves, fen]);
 
-  // When the engine eval arrives after a FEN change, classify the move
-  useEffect(() => {
-    // Only classify if:
-    // 1. A FEN change is pending classification (pendingGen > 0)
-    // 2. No newer FEN change occurred while eval was in-flight (gen matches)
-    // 3. Evaluation is available
-    // 4. We have a previous eval to compare (won't be after undo/new-game)
-    if (pendingGenRef.current > 0 && pendingGenRef.current === evalGenRef.current
-        && evaluation !== null && prevEvalRef.current !== null) {
-      const prev = prevEvalRef.current;
-      // evaluation is from the new side-to-move (opponent of the player who moved).
-      // Negate to get the moving player's perspective, then compare.
-      const playerAfter = -evaluation;
-      const cpLoss = prev - playerAfter;
-      let cls: MoveClassification = MoveClassification.BEST;
-      if (cpLoss > 200) cls = MoveClassification.BLUNDER;
-      else if (cpLoss > 100) cls = MoveClassification.MISTAKE;
-      else if (cpLoss > 50) cls = MoveClassification.INACCURACY;
-      else if (cpLoss > 15) cls = MoveClassification.GOOD;
-      else if (cpLoss > 5) cls = MoveClassification.EXCELLENT;
-      setClassification(cls);
-      pendingGenRef.current = 0; // mark as consumed
-    }
-    prevEvalRef.current = evaluation;
-  }, [evaluation, setClassification]);
+  const displayedLastMoveUci = useMemo(() => {
+    if (!isViewingHistory) return lastMoveUci;
+    if (viewMoveIndex === 0) return null;
+    return moves[viewMoveIndex - 1]?.uci ?? null;
+  }, [isViewingHistory, viewMoveIndex, moves, lastMoveUci]);
+
+  const displayedTurn: Color = displayedFen?.includes(' b ') ? Color.BLACK : Color.RED;
+  const interactive =
+    status === 'playing' &&
+    !isAiThinking &&
+    !isViewingHistory &&
+    turn === playerColor;
+
+  const material = useMemo(() => computeMaterialSummary(displayedFen), [displayedFen]);
+
+  // Top side is Black when unflipped, Red when flipped
+  const topSide: Color = effectiveFlipped ? Color.RED : Color.BLACK;
+  const bottomSide: Color = effectiveFlipped ? Color.BLACK : Color.RED;
+
+  const topLead =
+    topSide === Color.RED
+      ? Math.max(0, material.redAdvantage)
+      : Math.max(0, -material.redAdvantage);
+  const bottomLead =
+    bottomSide === Color.RED
+      ? Math.max(0, material.redAdvantage)
+      : Math.max(0, -material.redAdvantage);
 
   return (
-    <div className="flex flex-col lg:flex-row lg:h-[calc(100dvh-56px)] max-w-[1400px] mx-auto">
-      {/* Left sidebar — Controls */}
-      <div className="order-2 lg:order-none w-full lg:w-[220px] lg:flex-shrink-0 bg-[#1e1005] border-b lg:border-b-0 lg:border-r border-[#3d2010] lg:overflow-y-auto">
-        <div className="p-3">
-          <GameToolbar />
-        </div>
-      </div>
+    <div className="atelier-bg min-h-[calc(100dvh-48px)] lg:h-[calc(100dvh-48px)] lg:overflow-hidden">
+      <div className="max-w-[1320px] mx-auto h-full px-2.5 sm:px-5 py-3 flex flex-col lg:flex-row gap-4 lg:gap-5 items-stretch">
+        {/* ─── Board Stage ─── */}
+        <div className="flex-1 min-w-0 flex items-center justify-center gap-2.5 sm:gap-3">
+          {/* Desktop Vertical Eval Bar */}
+          {showEvalBar && coachMode && (
+            <div className="hidden lg:flex self-stretch py-14">
+              <EvaluationBar isThinking={isAiThinking} flipped={effectiveFlipped} />
+            </div>
+          )}
 
-      {/* Center — Board */}
-      <div className="order-1 lg:order-none flex-1 flex flex-col lg:flex-row items-stretch lg:items-start lg:justify-center p-2 sm:p-3 gap-2 min-w-0">
-        <div className="lg:hidden w-full">
-          <EvaluationBar fen={fen} isThinking={isAiThinking} horizontal />
-        </div>
-        <div className="hidden lg:block">
-          <EvaluationBar fen={fen} isThinking={isAiThinking} />
-        </div>
-        <div className="flex-1">
-          <Board fen={fen} turn={currentTurn} />
-        </div>
-      </div>
+          {/* Stacked [Top Banner, Board, Bottom Banner] */}
+          <div className="flex-1 min-w-0 flex flex-col items-center justify-center gap-2">
+            {/* Mobile Horizontal Eval Bar */}
+            {showEvalBar && coachMode && (
+              <div className="lg:hidden w-full" style={boardWidthPx ? { maxWidth: `${boardWidthPx}px` } : undefined}>
+                <EvaluationBar isThinking={isAiThinking} horizontal flipped={effectiveFlipped} />
+              </div>
+            )}
 
-      {/* Right sidebar — Analysis */}
-      <div className="order-3 lg:order-none w-full lg:w-[220px] lg:flex-shrink-0 bg-[#1e1005] border-t lg:border-t-0 lg:border-l border-[#3d2010] lg:overflow-y-auto">
-        <div className="p-3 flex flex-col space-y-3">
-          <div className="order-2 lg:order-none">
-            <AnalysisPanel fen={fen} />
-          </div>
-          <div className="order-1 lg:order-none">
-            <MoveList />
+            <PlayerBanner
+              side={topSide}
+              isHuman={topSide === playerColor}
+              isActiveTurn={!isViewingHistory && status === 'playing' && displayedTurn === topSide}
+              isThinking={isAiThinking && topSide !== playerColor}
+              difficulty={difficulty}
+              capturedPieces={topSide === Color.RED ? material.capturedBlack : material.capturedRed}
+              materialLead={topLead}
+              widthPx={boardWidthPx}
+            />
+
+            <div className="w-full relative flex justify-center">
+              <Board
+                fen={displayedFen}
+                turn={displayedTurn}
+                flipped={effectiveFlipped}
+                lastMoveUci={displayedLastMoveUci}
+                interactive={interactive}
+                onWidthChange={setBoardWidthPx}
+              />
+
+              {/* History Review Pill Overlay */}
+              {isViewingHistory && (
+                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-ink/90 border border-brass/50 shadow-xl backdrop-blur-md text-xs">
+                  <span className="text-brass-light font-medium">
+                    {t('board.replayBanner', { current: viewMoveIndex, total: moves.length })}
+                  </span>
+                  <button
+                    onClick={() => setViewMoveIndex(null)}
+                    className="px-2 py-0.5 rounded-full bg-brass text-ink font-semibold hover:bg-brass-light transition-colors"
+                  >
+                    {t('board.backToLive')}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <PlayerBanner
+              side={bottomSide}
+              isHuman={bottomSide === playerColor}
+              isActiveTurn={!isViewingHistory && status === 'playing' && displayedTurn === bottomSide}
+              isThinking={isAiThinking && bottomSide !== playerColor}
+              difficulty={difficulty}
+              capturedPieces={bottomSide === Color.RED ? material.capturedBlack : material.capturedRed}
+              materialLead={bottomLead}
+              widthPx={boardWidthPx}
+            />
           </div>
         </div>
+
+        {/* ─── Right Practice Sidebar ─── */}
+        <aside className="w-full lg:w-[350px] xl:w-[370px] flex-shrink-0 flex flex-col gap-3 lg:h-full">
+          {/* Action Toolbar */}
+          <div className="p-3 rounded-xl bg-ink-elevated/95 border border-ink-border shadow-md">
+            <GameToolbar />
+          </div>
+
+          {/* Tabbed Moves / Coach Card */}
+          <div className="flex-1 min-h-0 flex flex-col rounded-xl bg-ink-elevated/95 border border-ink-border shadow-md overflow-hidden">
+            <div className="grid grid-cols-2 border-b border-ink-border bg-ink-card/50 p-1 gap-1">
+              <button
+                onClick={() => setActiveTab('moves')}
+                className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all ${
+                  activeTab === 'moves'
+                    ? 'bg-ink-elevated text-brass-light border border-brass/35 shadow-sm'
+                    : 'text-ivory-muted hover:text-ivory'
+                }`}
+              >
+                {t('game.tabs.moves')} {moves.length > 0 ? `(${moves.length})` : ''}
+              </button>
+              <button
+                onClick={() => setActiveTab('coach')}
+                className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all ${
+                  activeTab === 'coach'
+                    ? 'bg-ink-elevated text-brass-light border border-brass/35 shadow-sm'
+                    : 'text-ivory-muted hover:text-ivory'
+                }`}
+              >
+                {t('game.tabs.coach')}
+              </button>
+            </div>
+
+            <div className="flex-1 min-h-0 p-3 overflow-y-auto">
+              {activeTab === 'moves' ? (
+                <MoveList />
+              ) : (
+                <AnalysisPanel fen={displayedFen} />
+              )}
+            </div>
+          </div>
+        </aside>
       </div>
 
       <StatusBar />
-
-      {/* Author footer */}
-      <div className="hidden lg:block fixed bottom-0 left-0 right-0 text-center pointer-events-none pb-3" style={{ zIndex: 5 }}>
-        <span className="text-cream-dim/40 text-[13px] font-serif">
-          &copy; {new Date().getFullYear()}{' '}
-          <a
-            href="https://github.com/cuongleinc"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-gold transition-colors pointer-events-auto"
-          >
-            Cuong Le
-          </a>
-          {' — '}{t('footer.tagline')}
-        </span>
-      </div>
     </div>
   );
 };

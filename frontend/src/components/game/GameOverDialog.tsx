@@ -1,52 +1,196 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { calculateAccuracyFromClassifications } from '@repo/xiangqi-core';
+import { AI_LEVELS, AI_LEVEL_CONFIG, Color, MoveClassification } from '@repo/shared';
 import { useGameStore } from '../../stores/game.store';
-import { useUiStore } from '../../stores/ui.store';
 
-/** Map status/result to the correct i18n key, falling back gracefully. */
-function resultKey(status: string, result: string | null): string {
-  if (status === 'red_wins' || result === 'red_wins') return 'gameOver.redWins';
-  if (status === 'black_wins' || result === 'black_wins') return 'gameOver.blackWins';
-  if (status === 'draw' || result === 'draw') return 'gameOver.draw';
-  // Defensive fallback — if status is an unexpected value, use result
-  if (result === 'red_wins' || result === 'black_wins' || result === 'draw') return `gameOver.${result === 'red_wins' ? 'redWins' : result === 'black_wins' ? 'blackWins' : 'draw'}` as const;
-  return 'gameOver.draw';
+interface GameOverDialogProps {
+  onDismiss: () => void;
 }
 
-export const GameOverDialog: React.FC = () => {
+export const GameOverDialog: React.FC<GameOverDialogProps> = ({ onDismiss }) => {
   const { t } = useTranslation();
   const status = useGameStore((s) => s.status);
-  const result = useGameStore((s) => s.result);
-  const createNewGame = useGameStore((s) => s.createNewGame);
+  const resultReason = useGameStore((s) => s.resultReason);
+  const playerColor = useGameStore((s) => s.playerColor);
   const difficulty = useGameStore((s) => s.difficulty);
-  const moveCount = useGameStore((s) => s.moveCount);
-  const showConfirm = useUiStore((s) => s.showConfirm);
+  const moves = useGameStore((s) => s.moves);
+  const stats = useGameStore((s) => s.stats);
+  const justBeatNewLevel = useGameStore((s) => s.justBeatNewLevel);
+  const startNewGame = useGameStore((s) => s.startNewGame);
+  const returnToLobby = useGameStore((s) => s.returnToLobby);
 
-  const resultText = t(resultKey(status, result));
+  const playerWon =
+    (status === 'red_wins' && playerColor === Color.RED) ||
+    (status === 'black_wins' && playerColor === Color.BLACK);
+  const isDraw = status === 'draw';
 
-  const handleNewGame = async () => {
-    const onConfirm = async () => {
-      createNewGame(difficulty);
+  const titleText = playerWon
+    ? t('gameOver.playerWins')
+    : isDraw
+      ? t('gameOver.draw')
+      : t('gameOver.aiWins');
+
+  const reasonText = resultReason ? t(`gameOver.reason.${resultReason}`, { defaultValue: resultReason }) : '';
+
+  const review = useMemo(() => {
+    const counts: Record<MoveClassification, number> = {
+      [MoveClassification.BEST]: 0,
+      [MoveClassification.EXCELLENT]: 0,
+      [MoveClassification.GOOD]: 0,
+      [MoveClassification.INACCURACY]: 0,
+      [MoveClassification.MISTAKE]: 0,
+      [MoveClassification.BLUNDER]: 0,
     };
-    if (moveCount > 0) {
-      showConfirm(t('confirm.newGame'), onConfirm);
-    } else {
-      onConfirm();
+    let counted = 0;
+
+    for (let i = 0; i < moves.length; i++) {
+      const isRedMove = i % 2 === 0;
+      const isPlayerMove =
+        (playerColor === Color.RED && isRedMove) ||
+        (playerColor === Color.BLACK && !isRedMove);
+      if (!isPlayerMove) continue;
+
+      const cls = moves[i]?.classification as MoveClassification | undefined;
+      if (cls && cls in counts) {
+        counts[cls]++;
+        counted++;
+      }
     }
-  };
+
+    const accuracy =
+      counted > 0 ? calculateAccuracyFromClassifications(counts, counted) : null;
+    return { counts, accuracy };
+  }, [moves, playerColor]);
+
+  const currentLvlCfg = AI_LEVEL_CONFIG[difficulty];
+  const nextLvlIdx = AI_LEVELS.indexOf(difficulty) + 1;
+  const nextDifficulty = nextLvlIdx < AI_LEVELS.length ? AI_LEVELS[nextLvlIdx] : null;
+  const lvlStats = stats.byLevel[difficulty];
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-      <div className="bg-lacquer border border-gold/40 rounded-xl p-6 max-w-sm mx-auto text-center shadow-2xl" style={{ boxShadow: '0 0 40px rgba(212,168,67,0.1)' }}>
-        <h2 className="text-2xl font-bold text-gold-light font-serif mb-2">{resultText}</h2>
-        <p className="text-cream-dim text-sm mb-6 font-serif">{t('gameOver.subtitle')}</p>
-
-        <button
-          onClick={handleNewGame}
-          className="w-full bg-gold hover:bg-gold-light text-ebony font-bold py-2 px-4 rounded-lg transition-all duration-200 font-serif tracking-wide"
+    <div
+      className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+      onClick={onDismiss}
+    >
+      <div
+        className="animate-modal-in w-full max-w-md rounded-2xl bg-ink-elevated border border-brass/40 shadow-2xl overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Top Banner */}
+        <div
+          className={`px-6 py-5 text-center border-b border-ink-border ${
+            playerWon
+              ? 'bg-gradient-to-b from-jade/20 to-transparent'
+              : isDraw
+                ? 'bg-gradient-to-b from-brass/15 to-transparent'
+                : 'bg-gradient-to-b from-cinnabar/20 to-transparent'
+          }`}
         >
-          {t('gameOver.playAgain')}
-        </button>
+          <h2 className="font-display text-3xl font-bold text-ivory">{titleText}</h2>
+          {reasonText && (
+            <p className="text-xs text-ivory-muted mt-1 font-medium">
+              {reasonText} · Lv.{currentLvlCfg.level} {t(`levels.${difficulty}.name`)}
+            </p>
+          )}
+          {justBeatNewLevel && (
+            <div className="inline-block mt-2.5 px-3 py-1 rounded-full bg-jade/20 border border-jade/45 text-jade text-xs font-semibold">
+              ★ {t('gameOver.firstClear', { level: currentLvlCfg.level })}
+            </div>
+          )}
+        </div>
+
+        <div className="p-5 space-y-4">
+          {/* Accuracy + Total Moves */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="p-3 rounded-xl bg-ink-card border border-ink-border text-center">
+              <div className="text-[11px] text-ivory-subtle">{t('gameOver.accuracy')}</div>
+              <div className="font-mono text-2xl font-bold text-brass-light mt-0.5">
+                {review.accuracy !== null ? `${review.accuracy}%` : t('common.notAvailable')}
+              </div>
+            </div>
+            <div className="p-3 rounded-xl bg-ink-card border border-ink-border text-center">
+              <div className="text-[11px] text-ivory-subtle">{t('gameOver.totalMoves')}</div>
+              <div className="font-mono text-2xl font-bold text-ivory mt-0.5">
+                {moves.length}
+              </div>
+            </div>
+          </div>
+
+          {/* Classification Breakdown */}
+          <div className="grid grid-cols-3 gap-2 text-center text-xs">
+            <div className="p-2 rounded-lg bg-ink-card/80 border border-ink-border/70">
+              <div className="font-mono font-bold text-jade">
+                {review.counts[MoveClassification.BEST] + review.counts[MoveClassification.EXCELLENT]}
+              </div>
+              <div className="text-[10px] text-ivory-subtle mt-0.5">
+                {t('analysis.classification.best')}
+              </div>
+            </div>
+            <div className="p-2 rounded-lg bg-ink-card/80 border border-ink-border/70">
+              <div className="font-mono font-bold text-amber">
+                {review.counts[MoveClassification.INACCURACY]}
+              </div>
+              <div className="text-[10px] text-ivory-subtle mt-0.5">
+                {t('analysis.classification.inaccuracy')}
+              </div>
+            </div>
+            <div className="p-2 rounded-lg bg-ink-card/80 border border-ink-border/70">
+              <div className="font-mono font-bold text-cinnabar-bright">
+                {review.counts[MoveClassification.MISTAKE] + review.counts[MoveClassification.BLUNDER]}
+              </div>
+              <div className="text-[10px] text-ivory-subtle mt-0.5">
+                {t('analysis.classification.mistake')} / ??
+              </div>
+            </div>
+          </div>
+
+          {/* Level Record */}
+          <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-ink-card/60 border border-ink-border/70 text-xs">
+            <span className="text-ivory-subtle">{t('gameOver.levelRecord')}</span>
+            <span className="font-mono font-semibold text-ivory">
+              {t('lobby.stats.record', {
+                wins: lvlStats?.wins || 0,
+                draws: lvlStats?.draws || 0,
+                losses: lvlStats?.losses || 0,
+              })}
+            </span>
+          </div>
+
+          {/* Actions */}
+          <div className="space-y-2 pt-1">
+            {playerWon && nextDifficulty && (
+              <button
+                onClick={() => startNewGame(nextDifficulty, playerColor)}
+                className="w-full py-3 rounded-xl bg-jade hover:bg-jade/90 text-ink font-bold text-sm transition-colors shadow-md"
+              >
+                {t('gameOver.nextLevel', { level: AI_LEVEL_CONFIG[nextDifficulty].level })} →
+              </button>
+            )}
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => startNewGame(difficulty, playerColor)}
+                className="py-2.5 px-3 rounded-xl bg-cinnabar hover:bg-cinnabar-bright text-ivory font-semibold text-xs sm:text-sm border border-brass/35 transition-colors"
+              >
+                {t('gameOver.playAgain')}
+              </button>
+              <button
+                onClick={onDismiss}
+                className="py-2.5 px-3 rounded-xl bg-ink-card hover:bg-ink-hover text-ivory font-semibold text-xs sm:text-sm border border-ink-border transition-colors"
+              >
+                {t('gameOver.reviewBoard')}
+              </button>
+            </div>
+
+            <button
+              onClick={returnToLobby}
+              className="w-full py-2 text-xs text-ivory-muted hover:text-brass-light transition-colors"
+            >
+              {t('gameOver.backLobby')}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

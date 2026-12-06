@@ -2,12 +2,8 @@ import { IsOptional, IsEnum, IsString, Length, Matches } from 'class-validator';
 
 export class CreateGameDto {
   @IsOptional()
-  @IsEnum(['easy', 'medium', 'hard', 'expert'])
-  difficulty?: string = 'medium';
-
-  @IsOptional()
-  @IsEnum(['pvc', 'analysis'])
-  matchType?: string = 'pvc';
+  @IsEnum(['novice', 'beginner', 'club', 'advanced', 'master', 'grandmaster'])
+  difficulty?: string = 'club';
 }
 
 export class MakeMoveDto {

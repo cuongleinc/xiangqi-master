@@ -2,29 +2,19 @@ import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGameStore } from '../../stores/game.store';
 import { uciToReadable } from '../../lib/notation';
-import { classifyMove } from '@repo/xiangqi-core';
-import { Color, DEFAULT_THRESHOLDS } from '@repo/shared';
-
-const CLASS_STYLES: Record<string, string> = {
-  BEST: 'text-green-300',
-  EXCELLENT: 'text-green-300/80',
-  GOOD: 'text-gold-light',
-  INACCURACY: 'text-gold',
-  MISTAKE: 'text-red-300',
-  BLUNDER: 'text-red-200',
-};
+import { downloadPgn } from '../../lib/pgn';
 
 const CLASS_DOT: Record<string, string> = {
-  BEST: 'bg-green-400',
-  EXCELLENT: 'bg-green-400/70',
-  GOOD: 'bg-gold-light',
-  INACCURACY: 'bg-yellow-500',
-  MISTAKE: 'bg-orange-400',
-  BLUNDER: 'bg-red-400',
+  BEST: 'bg-jade',
+  EXCELLENT: 'bg-jade/80',
+  GOOD: 'bg-brass',
+  INACCURACY: 'bg-amber',
+  MISTAKE: 'bg-orange-500',
+  BLUNDER: 'bg-cinnabar-bright',
 };
 
 const CLASS_ANNOTATION: Record<string, string> = {
-  BEST: '',
+  BEST: '!!',
   EXCELLENT: '!',
   GOOD: '',
   INACCURACY: '?!',
@@ -34,18 +24,46 @@ const CLASS_ANNOTATION: Record<string, string> = {
 
 export const MoveList: React.FC = () => {
   const { t } = useTranslation();
+  const gameId = useGameStore((s) => s.gameId);
+  const fen = useGameStore((s) => s.fen);
+  const status = useGameStore((s) => s.status);
+  const difficulty = useGameStore((s) => s.difficulty);
+  const playerColor = useGameStore((s) => s.playerColor);
   const moves = useGameStore((s) => s.moves);
-  const moveCount = useGameStore((s) => s.moveCount);
+  const viewMoveIndex = useGameStore((s) => s.viewMoveIndex);
+  const setViewMoveIndex = useGameStore((s) => s.setViewMoveIndex);
+
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // Auto-scroll to latest move
   useEffect(() => {
-    if (scrollRef.current) {
+    if (scrollRef.current && viewMoveIndex === null) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [moveCount]);
+  }, [moves.length, viewMoveIndex]);
 
-  // Pair moves: [Red, Black] per row
+  // Keyboard navigation (Left/Right arrows) for move history review
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (moves.length === 0) return;
+
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const cur = viewMoveIndex === null ? moves.length : viewMoveIndex;
+        setViewMoveIndex(Math.max(0, cur - 1));
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        if (viewMoveIndex === null) return;
+        const next = viewMoveIndex + 1;
+        setViewMoveIndex(next >= moves.length ? null : next);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [moves.length, viewMoveIndex, setViewMoveIndex]);
+
+  const currentPos = viewMoveIndex === null ? moves.length : viewMoveIndex;
+
   const rows: Array<{
     moveNum: number;
     red: (typeof moves)[0] | null;
@@ -60,111 +78,125 @@ export const MoveList: React.FC = () => {
     });
   }
 
-  // Render a single move cell
-  const renderCell = (
-    move: (typeof moves)[0] | null,
-    moveIdx: number,
-    isRed: boolean,
-  ) => {
-    if (!move) {
-      return <div className="flex-1 min-w-0" key={moveIdx} />;
-    }
+  const renderCell = (move: (typeof moves)[0] | null, moveIdx: number) => {
+    if (!move) return <div className="flex-1 min-w-0" />;
 
-    const isLatest = moveIdx === moves.length - 1;
+    const stepIndex = moveIdx + 1;
+    const isSelected = currentPos === stepIndex;
     const readable = uciToReadable(move.uci, move.fenBefore);
-    const cls =
-      move.classification ||
-      (move.evaluationBefore != null && move.evaluationAfter != null
-        ? classifyMove(move.evaluationAfter, move.evaluationBefore, Color.RED, DEFAULT_THRESHOLDS)
-        : null);
-    const dotColor = cls ? CLASS_DOT[cls] : 'bg-cream-dim/30';
-    const label = cls ? CLASS_ANNOTATION[cls] : '';
-
-    const tooltipParts: string[] = [`${move.uci} → ${readable}`];
-    if (move.isCheck) tooltipParts.push(t('moves.indicator.check'));
-    if (move.isCapture) tooltipParts.push(t('moves.indicator.capture'));
+    const cls = move.classification;
+    const dotColor = cls ? CLASS_DOT[cls] || 'bg-ivory-subtle' : 'bg-ivory-subtle/40';
+    const ann = cls ? CLASS_ANNOTATION[cls] || '' : '';
 
     return (
-      <div
+      <button
         key={moveIdx}
-        className={`flex-1 min-w-0 flex items-center gap-1 px-1.5 py-1 rounded-sm transition-colors cursor-default ${
-          isLatest
-            ? 'bg-gold/15'
-            : isRed
-              ? 'hover:bg-[#3d2010]/20'
-              : 'hover:bg-[#2a1a20]/20'
+        onClick={() => setViewMoveIndex(stepIndex === moves.length ? null : stepIndex)}
+        title={`${move.uci} → ${readable}`}
+        className={`flex-1 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-md text-left transition-colors ${
+          isSelected
+            ? 'bg-brass/20 text-brass-light ring-1 ring-brass/40 font-semibold'
+            : 'text-ivory/85 hover:bg-ink-hover'
         }`}
-        title={tooltipParts.join(' ')}
       >
-        {/* Classification dot */}
-        <span
-          className={`inline-block w-1.5 h-1.5 rounded-full flex-shrink-0 ${dotColor}`}
-        />
-
-        {/* Move notation */}
-        <span
-          className={`flex-1 text-xs truncate ${
-            isLatest ? 'text-gold-light font-semibold' : 'text-cream/80'
-          }`}
-        >
+        <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${dotColor}`} />
+        <span className="font-mono text-xs truncate">
           {readable}
           {move.isCheck ? t('moves.indicator.check') : ''}
           {move.isCapture ? t('moves.indicator.capture') : ''}
         </span>
-
-        {/* Annotation symbol */}
-        {label && (
-          <span className={`text-[10px] font-bold flex-shrink-0 ${CLASS_STYLES[cls!] || 'text-cream-dim'}`}>
-            {label}
+        {ann && (
+          <span className="text-[10px] font-bold text-brass ml-auto flex-shrink-0">
+            {ann}
           </span>
         )}
-      </div>
+      </button>
     );
   };
 
   return (
-    <div className="bg-[#150c00] rounded-lg">
-      {/* Header */}
-      <h3 className="text-gold font-serif text-xs tracking-[0.08em] uppercase px-3 py-2 border-b border-gold/30">
-        {t('moves.heading')}
-      </h3>
-
-      <div className="p-2">
+    <div className="flex flex-col h-full">
+      {/* Scrollable moves list */}
+      <div ref={scrollRef} className="flex-1 min-h-[180px] max-h-[340px] lg:max-h-none overflow-y-auto pr-1">
         {moves.length === 0 ? (
-          <p className="text-cream-dim/40 text-xs text-center py-4">{t('moves.empty')}</p>
+          <div className="h-full flex items-center justify-center py-8 px-4 text-center">
+            <p className="text-xs text-ivory-subtle leading-relaxed">{t('moves.empty')}</p>
+          </div>
         ) : (
-          <div
-            ref={scrollRef}
-            className="max-h-64 overflow-y-auto scrollbar-thin"
-          >
-            {/* Column headers */}
-            <div className="flex items-center gap-1 mb-1 text-[10px] text-cream-dim/50 font-semibold uppercase tracking-wider">
-              <span className="w-7 text-center flex-shrink-0">{t('moves.columnNumber')}</span>
-              <span className="flex-1 px-1.5">{t('moves.columnRed')}</span>
-              <span className="flex-1 px-1.5">{t('moves.columnBlack')}</span>
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-1 pb-1.5 mb-1 border-b border-ink-border text-[10px] text-ivory-subtle font-semibold uppercase tracking-wider">
+              <span className="w-7 text-center">{t('moves.columnNumber')}</span>
+              <span className="flex-1 px-2">{t('moves.columnRed')}</span>
+              <span className="flex-1 px-2">{t('moves.columnBlack')}</span>
             </div>
 
             {rows.map((row) => {
               const redIdx = (row.moveNum - 1) * 2;
               const blackIdx = redIdx + 1;
-
               return (
                 <div key={row.moveNum} className="flex items-center gap-1">
-                  {/* Move number */}
-                  <span className="w-7 text-right text-[10px] text-cream-dim/40 flex-shrink-0 font-mono">
+                  <span className="w-7 text-right text-[11px] text-ivory-subtle font-mono pr-1 flex-shrink-0">
                     {row.moveNum}.
                   </span>
-
-                  {/* Red's move */}
-                  {renderCell(row.red, redIdx, true)}
-
-                  {/* Black's move */}
-                  {renderCell(row.black, blackIdx, false)}
+                  {renderCell(row.red, redIdx)}
+                  {renderCell(row.black, blackIdx)}
                 </div>
               );
             })}
           </div>
         )}
+      </div>
+
+      {/* Transport / Replay Controls + PGN Export */}
+      <div className="pt-2.5 mt-2 border-t border-ink-border flex items-center justify-between gap-1.5">
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => setViewMoveIndex(0)}
+            disabled={moves.length === 0 || currentPos === 0}
+            className="px-2 py-1.5 rounded-md bg-ink-card border border-ink-border text-xs font-mono text-ivory-muted hover:text-ivory disabled:opacity-30"
+            aria-label="Start"
+          >
+            |&lt;
+          </button>
+          <button
+            onClick={() => setViewMoveIndex(Math.max(0, currentPos - 1))}
+            disabled={moves.length === 0 || currentPos === 0}
+            className="px-2.5 py-1.5 rounded-md bg-ink-card border border-ink-border text-xs font-mono text-ivory-muted hover:text-ivory disabled:opacity-30"
+            aria-label="Previous"
+          >
+            &lt;
+          </button>
+          <button
+            onClick={() => {
+              const next = currentPos + 1;
+              setViewMoveIndex(next >= moves.length ? null : next);
+            }}
+            disabled={moves.length === 0 || viewMoveIndex === null}
+            className="px-2.5 py-1.5 rounded-md bg-ink-card border border-ink-border text-xs font-mono text-ivory-muted hover:text-ivory disabled:opacity-30"
+            aria-label="Next"
+          >
+            &gt;
+          </button>
+          <button
+            onClick={() => setViewMoveIndex(null)}
+            disabled={moves.length === 0 || viewMoveIndex === null}
+            className="px-2 py-1.5 rounded-md bg-ink-card border border-ink-border text-xs font-mono text-ivory-muted hover:text-ivory disabled:opacity-30"
+            aria-label="Live"
+          >
+            &gt;|
+          </button>
+        </div>
+
+        <button
+          onClick={() => {
+            if (!gameId || !fen) return;
+            downloadPgn({ gameId, fen, status, difficulty, playerColor, moves });
+          }}
+          disabled={!gameId || moves.length === 0}
+          className="px-2.5 py-1.5 rounded-md bg-ink-card border border-ink-border text-[11px] font-medium text-ivory-muted hover:text-brass-light hover:border-brass/40 disabled:opacity-30 transition-colors"
+        >
+          {t('game.exportPgn')}
+        </button>
       </div>
     </div>
   );
