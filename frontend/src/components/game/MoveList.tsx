@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGameStore } from '../../stores/game.store';
-import { uciToReadable } from '../../lib/notation';
+import { uciToReadable, uciToVerbose } from '../../lib/notation';
 import { downloadPgn } from '../../lib/pgn';
 
 const CLASS_DOT: Record<string, string> = {
@@ -23,7 +23,8 @@ const CLASS_ANNOTATION: Record<string, string> = {
 };
 
 export const MoveList: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language;
   const gameId = useGameStore((s) => s.gameId);
   const fen = useGameStore((s) => s.fen);
   const status = useGameStore((s) => s.status);
@@ -83,7 +84,8 @@ export const MoveList: React.FC = () => {
 
     const stepIndex = moveIdx + 1;
     const isSelected = currentPos === stepIndex;
-    const readable = uciToReadable(move.uci, move.fenBefore);
+    const readable = uciToReadable(move.uci, move.fenBefore, locale);
+    const verbose = uciToVerbose(move.uci, move.fenBefore, locale);
     const cls = move.classification;
     const dotColor = cls ? CLASS_DOT[cls] || 'bg-ivory-subtle' : 'bg-ivory-subtle/40';
     const ann = cls ? CLASS_ANNOTATION[cls] || '' : '';
@@ -92,7 +94,7 @@ export const MoveList: React.FC = () => {
       <button
         key={moveIdx}
         onClick={() => setViewMoveIndex(stepIndex === moves.length ? null : stepIndex)}
-        title={`${move.uci} → ${readable}`}
+        title={verbose}
         className={`flex-1 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-md text-left transition-colors ${
           isSelected
             ? 'bg-brass/20 text-brass-light ring-1 ring-brass/40 font-semibold'

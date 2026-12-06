@@ -19,13 +19,15 @@ const STAR_POINTS: readonly [number, number][] = [
   [7, 1], [7, 7],
 ];
 
+const ZH_FILE_NUMERALS = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'] as const;
+
 export const BoardGrid: React.FC<BoardGridProps> = ({
   cellSize,
   padding,
   showCoordinates,
   flipped,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const lines: React.ReactElement[] = [];
   const lineColor = '#4A3118';
   const palaceColor = '#6B4823';
@@ -171,86 +173,54 @@ export const BoardGrid: React.FC<BoardGridProps> = ({
     </text>,
   );
 
-  // Coordinates routed through colToX / rowToY so flipping stays 100% accurate
+  // Standard Xiangqi file numbers (1-9 from each side's right to left)
   if (showCoordinates) {
-    const labelSize = Math.max(9, Math.min(11, Math.round(cellSize * 0.18)));
-    const labelColor = '#5C3E1E';
-    const labelOpacity = 0.78;
-    const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'];
+    const labelSize = Math.max(10, Math.min(12, Math.round(cellSize * 0.2)));
+    const isZh = i18n.language.startsWith('zh');
     const edgeOffset = padding * 0.24;
 
     const colTopY = edgeOffset;
     const colBotY = gridBottom + padding * 0.76;
+    const redEdgeY = flipped ? colTopY : colBotY;
+    const blackEdgeY = flipped ? colBotY : colTopY;
+
     for (let col = 0; col < 9; col++) {
       const x = colToX(col, cellSize, padding, flipped);
-      lines.push(
-        <text
-          key={`ct${col}`}
-          x={x}
-          y={colTopY}
-          fontSize={labelSize}
-          fill={labelColor}
-          opacity={labelOpacity}
-          textAnchor="middle"
-          dominantBaseline="central"
-          fontFamily="Be Vietnam Pro, system-ui, sans-serif"
-          fontWeight={600}
-          style={{ userSelect: 'none' }}
-        >
-          {files[col]}
-        </text>,
-        <text
-          key={`cb${col}`}
-          x={x}
-          y={colBotY}
-          fontSize={labelSize}
-          fill={labelColor}
-          opacity={labelOpacity}
-          textAnchor="middle"
-          dominantBaseline="central"
-          fontFamily="Be Vietnam Pro, system-ui, sans-serif"
-          fontWeight={600}
-          style={{ userSelect: 'none' }}
-        >
-          {files[col]}
-        </text>,
-      );
-    }
+      const redNum = 9 - col;
+      const blackNum = col + 1;
+      const redLabel = isZh ? (ZH_FILE_NUMERALS[redNum] ?? String(redNum)) : String(redNum);
+      const blackLabel = String(blackNum);
 
-    const rowLeftX = edgeOffset;
-    const rowRightX = gridRight + padding * 0.76;
-    for (let row = 0; row < 10; row++) {
-      const y = rowToY(row, cellSize, padding, flipped);
       lines.push(
         <text
-          key={`rl${row}`}
-          x={rowLeftX}
-          y={y}
+          key={`red-file-${col}`}
+          x={x}
+          y={redEdgeY}
           fontSize={labelSize}
-          fill={labelColor}
-          opacity={labelOpacity}
+          fill="#8C2D2D"
+          opacity={0.85}
           textAnchor="middle"
           dominantBaseline="central"
-          fontFamily="Be Vietnam Pro, system-ui, sans-serif"
-          fontWeight={600}
+          fontFamily="Be Vietnam Pro, Noto Serif SC, system-ui, sans-serif"
+          fontWeight={700}
           style={{ userSelect: 'none' }}
         >
-          {row}
+          {redLabel}
         </text>,
         <text
-          key={`rr${row}`}
-          x={rowRightX}
-          y={y}
+          key={`black-file-${col}`}
+          x={x}
+          y={blackEdgeY}
           fontSize={labelSize}
-          fill={labelColor}
-          opacity={labelOpacity}
+          fill="#2B2620"
+          opacity={0.78}
           textAnchor="middle"
           dominantBaseline="central"
           fontFamily="Be Vietnam Pro, system-ui, sans-serif"
-          fontWeight={600}
+          fontWeight={700}
           style={{ userSelect: 'none' }}
         >
-          {row}
+          {blackLabel}
         </text>,
       );
     }

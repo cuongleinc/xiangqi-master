@@ -99,7 +99,7 @@ export const Header: React.FC = () => {
               : 'bg-ink-card/80 text-ivory-muted border-ink-border hover:text-ivory'
           }`}
         >
-          a9
+          1-9
         </button>
 
         {/* Eval bar toggle */}

@@ -1,10 +1,10 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAnalysisStore } from '../../stores/analysis.store';
 import { useGameStore } from '../../stores/game.store';
 import { useSettingsStore } from '../../stores/settings.store';
-import { pvToReadable, uciToReadable } from '../../lib/notation';
-import { Color } from '@repo/shared';
+import { useUiStore } from '../../stores/ui.store';
+import { pvToReadable, uciToCoords, uciToReadable, uciToVerbose } from '../../lib/notation';
 
 interface AnalysisPanelProps {
   fen: string | null;
@@ -38,7 +38,9 @@ function formatScoreCp(cp: number | null, na: string): string {
 }
 
 export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ fen }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language;
+  const previewingBestRef = useRef(false);
   const scoreRedCp = useAnalysisStore((s) => s.scoreRedCp);
   const bestMove = useAnalysisStore((s) => s.bestMove);
   const depth = useAnalysisStore((s) => s.depth);
@@ -68,13 +70,42 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ fen }) => {
 
   const readableBest = useMemo(() => {
     if (!bestMove || !fen) return null;
-    return uciToReadable(bestMove, fen);
-  }, [bestMove, fen]);
+    return uciToReadable(bestMove, fen, locale);
+  }, [bestMove, fen, locale]);
+
+  const verboseBest = useMemo(() => {
+    if (!bestMove || !fen) return null;
+    return uciToVerbose(bestMove, fen, locale);
+  }, [bestMove, fen, locale]);
 
   const readablePv = useMemo(() => {
     if (!fen || pv.length === 0) return [];
-    return pvToReadable(pv, fen);
-  }, [fen, pv]);
+    return pvToReadable(pv, fen, locale);
+  }, [fen, pv, locale]);
+
+  useEffect(() => {
+    return () => {
+      if (previewingBestRef.current) {
+        previewingBestRef.current = false;
+        useUiStore.getState().clearHint();
+      }
+    };
+  }, [bestMove]);
+
+  const handleBestPreviewStart = () => {
+    if (!canClickBest || !bestMove) return;
+    if (useUiStore.getState().hintMove) return;
+    const coords = uciToCoords(bestMove);
+    if (!coords) return;
+    previewingBestRef.current = true;
+    useUiStore.getState().showHint(coords.from, coords.to);
+  };
+
+  const handleBestPreviewEnd = () => {
+    if (!previewingBestRef.current) return;
+    previewingBestRef.current = false;
+    useUiStore.getState().clearHint();
+  };
 
   const canClickBest =
     Boolean(bestMove) &&
@@ -167,16 +198,37 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ fen }) => {
               <div className="mt-1">
                 {canClickBest && bestMove ? (
                   <button
-                    onClick={() => makePlayerMove(bestMove)}
+                    onClick={() => {
+                      handleBestPreviewEnd();
+                      makePlayerMove(bestMove);
+                    }}
+                    onMouseEnter={handleBestPreviewStart}
+                    onMouseLeave={handleBestPreviewEnd}
+                    onFocus={handleBestPreviewStart}
+                    onBlur={handleBestPreviewEnd}
                     title={t('analysis.bestMove.tooltip')}
-                    className="font-mono text-sm font-semibold text-jade hover:text-brass-light hover:underline transition-colors"
+                    className="text-left group"
                   >
-                    {readableBest}
+                    <div className="font-mono text-sm font-semibold text-jade group-hover:text-brass-light group-hover:underline transition-colors">
+                      {readableBest}
+                    </div>
+                    {verboseBest && verboseBest !== readableBest && (
+                      <div className="text-[11px] text-ivory-muted leading-tight mt-0.5">
+                        {verboseBest}
+                      </div>
+                    )}
                   </button>
                 ) : (
-                  <span className="font-mono text-sm text-ivory-muted">
-                    {readableBest ?? na}
-                  </span>
+                  <div>
+                    <div className="font-mono text-sm text-ivory-muted">
+                      {readableBest ?? na}
+                    </div>
+                    {verboseBest && verboseBest !== readableBest && (
+                      <div className="text-[11px] text-ivory-subtle leading-tight mt-0.5">
+                        {verboseBest}
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
             </div>
