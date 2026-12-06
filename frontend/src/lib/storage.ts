@@ -22,6 +22,7 @@ export interface SavedMoveRecord {
   fenAfter: string;
   evaluationBefore?: number;
   evaluationAfter?: number;
+  bestMoveBefore?: string;
   classification?: string;
   isCheck: boolean;
   isCapture: boolean;
@@ -41,6 +42,30 @@ export interface SavedGameState {
 
 const STATS_KEY = 'xiangqi-practice-stats-v1';
 const SAVED_GAME_KEY = 'xiangqi-saved-game-v1';
+const PUZZLES_SOLVED_KEY = 'xiangqi-puzzles-solved-v1';
+
+export function loadSolvedPuzzles(): string[] {
+  try {
+    const raw = localStorage.getItem(PUZZLES_SOLVED_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function markPuzzleSolved(puzzleId: string): string[] {
+  const existing = loadSolvedPuzzles();
+  if (existing.includes(puzzleId)) return existing;
+  const next = [...existing, puzzleId];
+  try {
+    localStorage.setItem(PUZZLES_SOLVED_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage quota errors
+  }
+  return next;
+}
 
 export function createEmptyStats(): PracticeStats {
   const byLevel = {} as Record<Difficulty, LevelStats>;

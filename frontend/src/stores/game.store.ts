@@ -16,6 +16,7 @@ import type { Difficulty, GameStatus } from '@repo/shared';
 import { engineClient, isPremiumDifficulty } from '../engine/engine-client';
 import { pikafishClient } from '../engine/pikafish-client';
 import { playCapture, playCheck, playGameOver, playPiecePlace } from '../lib/sound';
+import { getOpeningById } from '../data/openings';
 import {
   clearSavedGame,
   loadPracticeStats,
@@ -91,7 +92,7 @@ interface GameStoreState {
   hasSavedGame: boolean;
   justBeatNewLevel: boolean;
 
-  startNewGame: (difficulty: Difficulty, playerColor: Color) => void;
+  startNewGame: (difficulty: Difficulty, playerColor: Color, openingId?: string) => void;
   resumeSavedGame: () => void;
   makePlayerMove: (uci: string) => boolean;
   requestHint: () => Promise<{ from: [number, number]; to: [number, number]; uci: string } | null>;
@@ -147,16 +148,19 @@ function classifyMoveAsync(
   fenAfter: string,
   moverColor: Color,
   prevRedScore: number | null,
+  prevBestMove: string | null,
   preferPikafish: boolean,
   set: (fn: (s: GameStoreState) => Partial<GameStoreState>) => void,
   get: () => GameStoreState,
 ) {
   const run = async () => {
     let scoreBeforeRed = prevRedScore;
+    let bestBefore = prevBestMove;
     if (scoreBeforeRed === null) {
       const resBefore = await engineClient.evaluatePosition(fenBefore, 180, preferPikafish);
       if (get()._epoch !== epoch) return;
       scoreBeforeRed = resBefore.scoreRedCp;
+      bestBefore = bestBefore || resBefore.bestMove;
     }
 
     const resAfter = await engineClient.evaluatePosition(fenAfter, 280, preferPikafish);
@@ -190,6 +194,7 @@ function classifyMoveAsync(
         ...updated[moveIdx]!,
         evaluationBefore: scoreBeforeRed ?? undefined,
         evaluationAfter: scoreAfterRed,
+        bestMoveBefore: bestBefore ?? undefined,
         classification: cls,
       };
       const nextState = { ...state, moves: updated };
@@ -215,6 +220,7 @@ function triggerAiTurn(
   set({ isAiThinking: true, error: null });
 
   const prevRedScore = useAnalysisStore.getState().scoreRedCp;
+  const prevBestMove = useAnalysisStore.getState().bestMove;
 
   engineClient
     .getAiMove(fen, difficulty, historyFens)
@@ -297,6 +303,7 @@ function triggerAiTurn(
           fenAfter,
           moverColor,
           prevRedScore,
+          prevBestMove,
           isPremiumDifficulty(cur.difficulty),
           set,
           get,
@@ -331,28 +338,53 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   hasSavedGame: Boolean(loadSavedGame()),
   justBeatNewLevel: false,
 
-  startNewGame: (difficulty, playerColor) => {
+  startNewGame: (difficulty, playerColor, openingId) => {
     engineClient.resetWorker();
     useUiStore.getState().clearAllHighlights();
     useAnalysisStore.getState().clear();
 
     activeManager = new GameManager(STARTING_FEN);
+    const initialMoves: MoveRecordData[] = [];
+    if (openingId) {
+      const opening = getOpeningById(openingId);
+      if (opening) {
+        for (const uci of opening.canonicalMoves) {
+          const fenBefore = activeManager.getFen();
+          const res = activeManager.makeMove(uci);
+          if (!res.success || !res.fen) break;
+          initialMoves.push({
+            moveNumber: initialMoves.length + 1,
+            uci,
+            fenBefore,
+            fenAfter: res.fen,
+            isCheck: Boolean(res.isCheck),
+            isCapture: res.captured !== undefined,
+            capturedPiece: res.captured,
+          });
+        }
+      }
+    }
+
     const nextEpoch = get()._epoch + 1;
     const gameId = generateId();
+    const currentTurn = activeManager.getTurn();
+    const currentFen = activeManager.getFen();
+    const lastUci =
+      initialMoves.length > 0 ? initialMoves[initialMoves.length - 1]!.uci : null;
 
     const initialState: Partial<GameStoreState> = {
       gameId,
-      fen: STARTING_FEN,
-      turn: Color.RED,
+      fen: currentFen,
+      turn: currentTurn,
       playerColor,
       difficulty,
       status: 'playing',
       resultReason: null,
-      moveCount: 0,
+      moveCount: initialMoves.length,
       hintsRemaining: DEFAULT_HINTS_PER_GAME,
       isAiThinking: false,
-      moves: [],
-      lastMoveUci: null,
+      moves: initialMoves,
+      lastMoveUci: lastUci,
       viewMoveIndex: null,
       error: null,
       _epoch: nextEpoch,
@@ -368,9 +400,13 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       pikafishClient.ensureReady().catch(() => {});
     }
 
-    // If player chose Black, Red (AI) opens immediately
-    if (playerColor === Color.BLACK) {
+    // If it's AI's turn to move first (e.g. player chose Black, or opening leaves AI to move), trigger AI
+    if (currentTurn !== playerColor) {
       triggerAiTurn(set, get);
+    } else if (initialMoves.length > 0) {
+      useAnalysisStore
+        .getState()
+        .evaluatePosition(currentFen, isPremiumDifficulty(difficulty));
     }
   },
 
@@ -440,6 +476,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const fenBefore = cur.fen;
     const moverColor = cur.turn;
     const prevRedScore = useAnalysisStore.getState().scoreRedCp;
+    const prevBestMove = useAnalysisStore.getState().bestMove;
     const res = activeManager.makeMove(uci);
 
     if (!res.success || !res.fen) {
@@ -497,6 +534,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       fenAfter,
       moverColor,
       prevRedScore,
+      prevBestMove,
       false,
       set,
       get,

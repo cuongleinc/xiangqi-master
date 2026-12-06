@@ -19,6 +19,8 @@ interface BoardProps {
   lastMoveUci: string | null;
   interactive: boolean;
   onWidthChange?: (width: number) => void;
+  playerColorOverride?: Color;
+  onMove?: (uci: string) => void;
 }
 
 interface TrackedPiece {
@@ -35,6 +37,8 @@ export const Board: React.FC<BoardProps> = ({
   lastMoveUci,
   interactive,
   onWidthChange,
+  playerColorOverride,
+  onMove,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [availWidth, setAvailWidth] = useState(640);
@@ -48,7 +52,8 @@ export const Board: React.FC<BoardProps> = ({
   const consumePendingMove = useUiStore((s) => s.consumePendingMove);
   const showCoordinates = useSettingsStore((s) => s.showCoordinates);
   const showLegalMoves = useSettingsStore((s) => s.showLegalMoves);
-  const playerColor = useGameStore((s) => s.playerColor);
+  const storePlayerColor = useGameStore((s) => s.playerColor);
+  const effectivePlayerColor = playerColorOverride ?? storePlayerColor;
   const makePlayerMove = useGameStore((s) => s.makePlayerMove);
 
   useEffect(() => {
@@ -184,10 +189,14 @@ export const Board: React.FC<BoardProps> = ({
   const handleClick = (row: number, col: number) => {
     if (!fen || !interactive) return;
     clearHint();
-    selectSquare(row, col, fen, turn, playerColor, interactive);
+    selectSquare(row, col, fen, turn, effectivePlayerColor, interactive);
     const pending = consumePendingMove();
     if (pending) {
-      makePlayerMove(pending);
+      if (onMove) {
+        onMove(pending);
+      } else {
+        makePlayerMove(pending);
+      }
     }
   };
 

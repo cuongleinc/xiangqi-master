@@ -5,6 +5,9 @@ import { useGameStore } from '../../stores/game.store';
 import { useSettingsStore } from '../../stores/settings.store';
 import { useUiStore } from '../../stores/ui.store';
 import { pvToReadable, uciToCoords, uciToReadable, uciToVerbose } from '../../lib/notation';
+import { explainMove } from '../../lib/move-explainer';
+import { detectOpening } from '../../data/openings';
+import { Color } from '@repo/shared';
 
 interface AnalysisPanelProps {
   fen: string | null;
@@ -62,6 +65,38 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ fen }) => {
   const toggleCoachMode = useSettingsStore((s) => s.toggleCoachMode);
 
   const na = t('common.notAvailable');
+  const loc = (locale.startsWith('vi') ? 'vi' : locale.startsWith('zh') ? 'zh' : 'en') as 'vi' | 'en' | 'zh';
+
+  const detectedOpening = useMemo(
+    () => detectOpening(moves.map((m) => m.uci)),
+    [moves],
+  );
+
+  const activeMove = useMemo(() => {
+    if (moves.length === 0) return null;
+    if (viewMoveIndex !== null) {
+      if (viewMoveIndex <= 0) return null;
+      return moves[viewMoveIndex - 1] || null;
+    }
+    return moves[moves.length - 1] || null;
+  }, [moves, viewMoveIndex]);
+
+  const moveDetail = useMemo(() => {
+    if (!activeMove) return null;
+    return explainMove({
+      uci: activeMove.uci,
+      fenBefore: activeMove.fenBefore,
+      fenAfter: activeMove.fenAfter,
+      classification: activeMove.classification,
+      evaluationBefore: activeMove.evaluationBefore,
+      evaluationAfter: activeMove.evaluationAfter,
+      bestMoveBefore: activeMove.bestMoveBefore,
+      isCheck: activeMove.isCheck,
+      isCapture: activeMove.isCapture,
+      capturedPiece: activeMove.capturedPiece,
+      locale,
+    });
+  }, [activeMove, locale]);
 
   const lastClassification = useMemo(() => {
     if (moves.length === 0) return storeClassification;
@@ -92,10 +127,11 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ fen }) => {
     };
   }, [bestMove]);
 
-  const handleBestPreviewStart = () => {
-    if (!canClickBest || !bestMove) return;
+  const handleBestPreviewStart = (targetUci?: string | null) => {
+    const uciToShow = targetUci ?? (canClickBest ? bestMove : null);
+    if (!uciToShow) return;
     if (useUiStore.getState().hintMove) return;
-    const coords = uciToCoords(bestMove);
+    const coords = uciToCoords(uciToShow);
     if (!coords) return;
     previewingBestRef.current = true;
     useUiStore.getState().showHint(coords.from, coords.to);
@@ -202,9 +238,9 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ fen }) => {
                       handleBestPreviewEnd();
                       makePlayerMove(bestMove);
                     }}
-                    onMouseEnter={handleBestPreviewStart}
+                    onMouseEnter={() => handleBestPreviewStart()}
                     onMouseLeave={handleBestPreviewEnd}
-                    onFocus={handleBestPreviewStart}
+                    onFocus={() => handleBestPreviewStart()}
                     onBlur={handleBestPreviewEnd}
                     title={t('analysis.bestMove.tooltip')}
                     className="text-left group"
@@ -233,6 +269,124 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ fen }) => {
               </div>
             </div>
           </div>
+
+          {/* Detailed Move Breakdown Card */}
+          {moveDetail && (
+            <div className="p-3 rounded-lg bg-ink-card border border-ink-border space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-[10px] uppercase tracking-wider text-ivory-subtle font-semibold">
+                  {t('analysis.moveBreakdown.title')}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                      moveDetail.moverColor === Color.RED
+                        ? 'bg-cinnabar/20 text-ivory'
+                        : 'bg-ink-hover text-ivory-muted'
+                    }`}
+                  >
+                    {moveDetail.moverColor === Color.RED
+                      ? t('moves.columnRed')
+                      : t('moves.columnBlack')}
+                  </span>
+                  {moveDetail.deltaCp !== null && (
+                    <span
+                      className={`font-mono text-[11px] font-semibold ${
+                        moveDetail.deltaCp >= -15
+                          ? 'text-jade'
+                          : moveDetail.deltaCp >= -80
+                            ? 'text-amber'
+                            : 'text-cinnabar-bright'
+                      }`}
+                    >
+                      {moveDetail.deltaCp >= 0
+                        ? `+${(moveDetail.deltaCp / 100).toFixed(2)}`
+                        : (moveDetail.deltaCp / 100).toFixed(2)}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-baseline gap-2 flex-wrap">
+                <span className="font-mono text-sm font-bold text-brass-light">
+                  {moveDetail.readable}
+                </span>
+                {moveDetail.verbose !== moveDetail.readable && (
+                  <span className="text-xs text-ivory-muted">
+                    ({moveDetail.verbose})
+                  </span>
+                )}
+              </div>
+
+              <p className="text-xs text-ivory leading-relaxed">
+                {moveDetail.headline}
+              </p>
+
+              <ul className="space-y-1 text-[11px] text-ivory-muted">
+                {moveDetail.reasons.map((reason, idx) => (
+                  <li key={idx} className="flex items-start gap-1.5 leading-relaxed">
+                    <span className="text-brass mt-0.5">•</span>
+                    <span>{reason}</span>
+                  </li>
+                ))}
+              </ul>
+
+              {moveDetail.alternative && (
+                <div
+                  onMouseEnter={() => handleBestPreviewStart(moveDetail.alternative!.uci)}
+                  onMouseLeave={handleBestPreviewEnd}
+                  className="p-2 rounded-md bg-ink-hover/80 border border-brass/30 space-y-0.5 cursor-default"
+                >
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="font-semibold text-brass-light">
+                      {t('analysis.moveBreakdown.betterMove')}:{' '}
+                      <span className="font-mono">{moveDetail.alternative.readable}</span>
+                    </span>
+                    {moveDetail.alternative.verbose !== moveDetail.alternative.readable && (
+                      <span className="text-ivory-subtle">{moveDetail.alternative.verbose}</span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-ivory-muted leading-snug">
+                    {moveDetail.alternative.reason}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Opening Recognition Card */}
+          {detectedOpening && (
+            <div className="p-3 rounded-lg bg-ink-card border border-brass/35 space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="text-[10px] uppercase tracking-wider text-brass font-semibold">
+                    {t('opening.detectedBadge')}
+                  </div>
+                  <div className="text-xs font-bold text-ivory mt-0.5">
+                    {detectedOpening.name[loc]}
+                  </div>
+                </div>
+                <span className="px-2 py-0.5 rounded bg-brass/15 border border-brass/35 text-[10px] font-semibold text-brass-light flex-shrink-0">
+                  {t(`opening.category.${detectedOpening.category}`)}
+                </span>
+              </div>
+
+              <p className="text-[11px] text-ivory-muted leading-relaxed">
+                {detectedOpening.summary[loc]}
+              </p>
+
+              <div className="space-y-1 text-[11px] pt-1 border-t border-ink-border/70">
+                <div>
+                  <span className="font-semibold text-cinnabar-bright">{t('opening.redPlan')}: </span>
+                  <span className="text-ivory-muted">{detectedOpening.redPlan[loc]}</span>
+                </div>
+                <div>
+                  <span className="font-semibold text-brass-light">{t('opening.blackPlan')}: </span>
+                  <span className="text-ivory-muted">{detectedOpening.blackPlan[loc]}</span>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Engine Telemetry */}
           <div className="p-2.5 rounded-lg bg-ink-card/70 border border-ink-border/70 text-[11px] space-y-1.5">
@@ -277,6 +431,27 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ fen }) => {
               </div>
             </div>
           )}
+
+          {/* Collapsible Analysis & Notation Reading Guide */}
+          <details className="rounded-lg bg-ink-card/60 border border-ink-border/70 px-2.5 py-2">
+            <summary className="text-[11px] font-semibold text-brass-light cursor-pointer select-none">
+              ? {t('analysis.guide.title')}
+            </summary>
+            <div className="mt-2 space-y-2 text-[11px] text-ivory-muted leading-relaxed">
+              <div>
+                <div className="font-semibold text-ivory">{t('analysis.guide.scoreTitle')}</div>
+                <p>{t('analysis.guide.scoreDesc')}</p>
+              </div>
+              <div>
+                <div className="font-semibold text-ivory">{t('analysis.guide.notationTitle')}</div>
+                <p>{t('analysis.guide.notationDesc')}</p>
+              </div>
+              <div>
+                <div className="font-semibold text-ivory">{t('analysis.guide.badgesTitle')}</div>
+                <p>{t('analysis.guide.badgesDesc')}</p>
+              </div>
+            </div>
+          </details>
 
           {/* Collapsible FEN */}
           {fen && (

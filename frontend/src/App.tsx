@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useGameStore } from './stores/game.store';
 import { useUiStore } from './stores/ui.store';
+import { usePuzzleStore } from './stores/puzzle.store';
 import { Header } from './components/layout/Header';
 import { GameLayout } from './components/layout/GameLayout';
+import { PuzzleArena } from './components/puzzle/PuzzleArena';
 import { NewGameDialog } from './components/game/NewGameDialog';
 import { GameOverDialog } from './components/game/GameOverDialog';
 import { AboutDialog } from './components/layout/AboutDialog';
@@ -14,6 +16,7 @@ const App: React.FC = () => {
   const status = useGameStore((s) => s.status);
   const moveCount = useGameStore((s) => s.moveCount);
   const activeDialog = useUiStore((s) => s.activeDialog);
+  const isPuzzleOpen = usePuzzleStore((s) => s.isOpen);
   const [dismissedGameOverId, setDismissedGameOverId] = useState<string | null>(null);
 
   // Reset dismissed state whenever a new game starts
@@ -29,6 +32,16 @@ const App: React.FC = () => {
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
   }, [gameId, status, moveCount]);
+
+  if (isPuzzleOpen) {
+    return (
+      <>
+        <BackgroundMusic screen="main" />
+        <PuzzleArena />
+        {activeDialog === 'about' && <AboutDialog />}
+      </>
+    );
+  }
 
   if (!gameId) {
     return (

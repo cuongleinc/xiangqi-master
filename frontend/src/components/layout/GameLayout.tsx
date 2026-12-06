@@ -4,6 +4,7 @@ import { Color, STARTING_FEN } from '@repo/shared';
 import { useGameStore } from '../../stores/game.store';
 import { useSettingsStore } from '../../stores/settings.store';
 import { computeMaterialSummary } from '../../lib/material';
+import { detectOpening } from '../../data/openings';
 import { Board } from '../board/Board';
 import { PlayerBanner } from '../game/PlayerBanner';
 import { EvaluationBar } from '../analysis/EvaluationBar';
@@ -13,7 +14,12 @@ import { AnalysisPanel } from '../analysis/AnalysisPanel';
 import { StatusBar } from './StatusBar';
 
 export const GameLayout: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const loc = (i18n.language.startsWith('vi')
+    ? 'vi'
+    : i18n.language.startsWith('zh')
+      ? 'zh'
+      : 'en') as 'vi' | 'en' | 'zh';
   const [activeTab, setActiveTab] = useState<'moves' | 'coach'>('moves');
   const [boardWidthPx, setBoardWidthPx] = useState<number | undefined>(undefined);
 
@@ -55,6 +61,11 @@ export const GameLayout: React.FC = () => {
     !isAiThinking &&
     !isViewingHistory &&
     turn === playerColor;
+
+  const detectedOpening = useMemo(
+    () => detectOpening(moves.map((m) => m.uci)),
+    [moves],
+  );
 
   const material = useMemo(() => computeMaterialSummary(displayedFen), [displayedFen]);
 
@@ -148,6 +159,29 @@ export const GameLayout: React.FC = () => {
           <div className="p-3 rounded-xl bg-ink-elevated/95 border border-ink-border shadow-md">
             <GameToolbar />
           </div>
+
+          {/* Live Opening Recognition Pill */}
+          {detectedOpening && (
+            <button
+              onClick={() => setActiveTab('coach')}
+              className="w-full px-3 py-2 rounded-xl bg-ink-elevated/95 border border-brass/35 hover:border-brass/65 flex items-center justify-between gap-2 text-left transition-colors shadow-sm"
+            >
+              <div className="min-w-0">
+                <div className="text-[10px] uppercase tracking-wider text-brass font-semibold">
+                  {t('opening.detectedBadge')}
+                </div>
+                <div className="text-xs font-semibold text-ivory truncate">
+                  {detectedOpening.name[loc]}
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 flex-shrink-0">
+                <span className="font-brush text-sm text-brass-light">
+                  {detectedOpening.chineseName}
+                </span>
+                <span className="text-[11px] text-ivory-subtle">→</span>
+              </div>
+            </button>
+          )}
 
           {/* Tabbed Moves / Coach Card */}
           <div className="flex-1 min-h-0 flex flex-col rounded-xl bg-ink-elevated/95 border border-ink-border shadow-md overflow-hidden">

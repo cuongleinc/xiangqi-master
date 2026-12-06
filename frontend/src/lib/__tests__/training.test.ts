@@ -1,0 +1,120 @@
+import { describe, it, expect } from 'vitest';
+import { GameManager } from '@repo/xiangqi-core';
+import { STARTING_FEN, PieceCode } from '@repo/shared';
+import { XIANGQI_PUZZLES } from '../../data/puzzles';
+import { XIANGQI_OPENINGS, detectOpening } from '../../data/openings';
+import { explainMove } from '../move-explainer';
+
+describe('Tactical Puzzles (XIANGQI_PUZZLES)', () => {
+  it('verifies all 12 puzzles have legal solutions ending in red_wins checkmate', () => {
+    expect(XIANGQI_PUZZLES.length).toBe(12);
+
+    for (const puzzle of XIANGQI_PUZZLES) {
+      expect(puzzle.solutions.length).toBeGreaterThan(0);
+      expect(puzzle.stepNotes.vi.length).toBe(puzzle.solutions[0]!.length);
+      expect(puzzle.stepNotes.en.length).toBe(puzzle.solutions[0]!.length);
+      expect(puzzle.stepNotes.zh.length).toBe(puzzle.solutions[0]!.length);
+
+      for (const line of puzzle.solutions) {
+        const gm = new GameManager(puzzle.fen);
+        for (const uci of line) {
+          const res = gm.makeMove(uci);
+          expect(res.success, `${puzzle.id} move ${uci} failed: ${res.error}`).toBe(true);
+        }
+        expect(gm.getState().status, `${puzzle.id} did not end in red_wins`).toBe('red_wins');
+      }
+    }
+  });
+});
+
+describe('Opening Encyclopedia & Live Detector (XIANGQI_OPENINGS)', () => {
+  it('verifies all 14 openings have legal canonicalMoves and matchSequences from STARTING_FEN', () => {
+    expect(XIANGQI_OPENINGS.length).toBe(14);
+
+    for (const op of XIANGQI_OPENINGS) {
+      for (const seq of [op.canonicalMoves, ...op.matchSequences]) {
+        const gm = new GameManager(STARTING_FEN);
+        for (const uci of seq) {
+          const res = gm.makeMove(uci);
+          expect(res.success, `${op.id} move ${uci} illegal`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('detects the most specific opening including left/right mirrors', () => {
+    expect(detectOpening([])).toBeNull();
+    expect(detectOpening(['h2e2'])?.id).toBe('central-cannon');
+    expect(detectOpening(['b2e2'])?.id).toBe('central-cannon');
+    expect(detectOpening(['h2e2', 'h7e7'])?.id).toBe('same-direction-cannons');
+    expect(detectOpening(['h2e2', 'h9g7', 'h0g2', 'b9c7'])?.id).toBe(
+      'central-cannon-screen-horses',
+    );
+    expect(
+      detectOpening(['h2e2', 'h9g7', 'h0g2', 'i9h9', 'i0h0', 'c6c5', 'h0h6', 'b9c7'])?.id,
+    ).toBe('central-cannon-crossed-chariot');
+    expect(detectOpening(['c3c4', 'h7e7'])?.id).toBe('pawn-vs-cannon');
+    expect(detectOpening(['c0e2'])?.id).toBe('elephant-opening');
+  });
+});
+
+describe('Detailed Move Explainer (explainMove)', () => {
+  it('explains centralizing Cannon move in Vietnamese and English', () => {
+    const gm = new GameManager(STARTING_FEN);
+    const fenBefore = gm.getFen();
+    const res = gm.makeMove('h2e2');
+    expect(res.success).toBe(true);
+
+    const viDetail = explainMove({
+      uci: 'h2e2',
+      fenBefore,
+      fenAfter: res.fen!,
+      classification: 'BEST',
+      evaluationBefore: 10,
+      evaluationAfter: 35,
+      locale: 'vi',
+    });
+
+    expect(viDetail.readable).toBe('P2=5');
+    expect(viDetail.verbose).toBe('Pháo 2 bình 5');
+    expect(viDetail.headline).toContain('tối ưu');
+    expect(viDetail.reasons.some((r) => r.includes('trung lộ 5'))).toBe(true);
+
+    const enDetail = explainMove({
+      uci: 'h2e2',
+      fenBefore,
+      fenAfter: res.fen!,
+      classification: 'EXCELLENT',
+      locale: 'en',
+    });
+    expect(enDetail.readable).toBe('C2=5');
+    expect(enDetail.verbose).toBe('Cannon 2 =5');
+  });
+
+  it('warns on hanging capture blunder and suggests stronger alternative', () => {
+    const gm = new GameManager(STARTING_FEN);
+    const fenBefore = gm.getFen();
+    // Moving Red Chariot to capture or drop into enemy capture? Let us use i0i1 or h2h9 (captured by Black Horse/Rook!)
+    const res = gm.makeMove('h2h9');
+    expect(res.success).toBe(true);
+
+    const detail = explainMove({
+      uci: 'h2h9',
+      fenBefore,
+      fenAfter: res.fen!,
+      classification: 'BLUNDER',
+      evaluationBefore: 15,
+      evaluationAfter: -380,
+      bestMoveBefore: 'h2e2',
+      isCapture: true,
+      capturedPiece: PieceCode.BLACK_HORSE,
+      locale: 'vi',
+    });
+
+    expect(detail.deltaCp).toBe(-395);
+    expect(detail.headline).toContain('Sai lầm nghiêm trọng');
+    expect(detail.reasons.some((r) => r.includes('Cảnh báo'))).toBe(true);
+    expect(detail.alternative?.readable).toBe('P2=5');
+    expect(detail.alternative?.verbose).toBe('Pháo 2 bình 5');
+  });
+});
