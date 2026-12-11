@@ -19,6 +19,9 @@ const en = {
     coordsToggle: 'Toggle coordinates',
     evalToggle: 'Toggle evaluation bar',
   },
+  nav: {
+    modesAria: 'Switch training mode',
+  },
   footer: {
     tagline: 'Browser-native Xiangqi AI Training — Zero server, 100% free',
   },
@@ -77,10 +80,19 @@ const en = {
       bestAcc: 'Best accuracy: {{acc}}%',
     },
     tabs: {
-      levels: 'Vs AI Levels',
+      levels: 'Play vs AI',
       puzzles: 'Tactical Puzzles',
       openings: 'Openings',
     },
+    modeCards: {
+      levelsBadge: '6 Levels · 800–3000 Elo',
+      levelsDesc: 'Challenge fast local Standard AI or ✦ Premium Pikafish NNUE WASM with live Coach move explanations.',
+      puzzlesBadge: '{{solved}}/{{total}} Solved',
+      puzzlesDesc: 'Solve 12 Pikafish-verified mate-in-1 to mate-in-3 puzzles with instant feedback and step notes.',
+      openingsBadge: '{{count}} Systems',
+      openingsDesc: 'Launch straight from classical opening theory with live recognition and Red/Black game plans.',
+    },
+    quickPlayBtn: 'Play Now',
   },
   puzzles: {
     arenaTitle: 'Tactical Endgame & Mate Puzzles',
@@ -118,6 +130,7 @@ const en = {
   opening: {
     detectedBadge: 'Opening Recognized',
     lobbyDesc: 'Pick a classical opening below to launch practice straight from theory against Lv.{{level}} ({{side}}).',
+    filterAll: 'All',
     practiceBtn: 'Practice Opening',
     redPlan: 'Red Plan',
     blackPlan: 'Black Plan',

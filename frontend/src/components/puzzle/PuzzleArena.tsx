@@ -15,6 +15,7 @@ import { uciToReadable, uciToVerbose } from '../../lib/notation';
 import { Board } from '../board/Board';
 import { LanguageSwitcher } from '../layout/LanguageSwitcher';
 import { MusicToggle } from '../layout/MusicToggle';
+import { ModeNav } from '../layout/ModeNav';
 
 type FilterKind = 'all' | PuzzleDifficulty;
 
@@ -85,7 +86,8 @@ export const PuzzleArena: React.FC = () => {
   return (
     <div className="min-h-[100dvh] bg-ink text-ivory flex flex-col">
       {/* Header */}
-      <header className="h-12 bg-ink-elevated/95 backdrop-blur-md border-b border-ink-border px-2.5 sm:px-5 flex items-center justify-between gap-2 sticky top-0 z-30">
+      <header className="bg-ink-elevated/95 backdrop-blur-md border-b border-ink-border sticky top-0 z-30">
+        <div className="h-12 px-2.5 sm:px-5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <button
             onClick={closePuzzleMode}
@@ -104,6 +106,11 @@ export const PuzzleArena: React.FC = () => {
               {solvedIds.length}/{XIANGQI_PUZZLES.length}
             </span>
           </div>
+        </div>
+
+        {/* Center: Unified Mode Navigation */}
+        <div className="hidden lg:flex items-center justify-center">
+          <ModeNav compact />
         </div>
 
         <div className="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
@@ -138,6 +145,10 @@ export const PuzzleArena: React.FC = () => {
           </button>
           <MusicToggle />
           <LanguageSwitcher />
+        </div>
+        </div>
+        <div className="lg:hidden px-2.5 py-1.5 border-t border-ink-border/60 flex justify-center">
+          <ModeNav compact />
         </div>
       </header>
 

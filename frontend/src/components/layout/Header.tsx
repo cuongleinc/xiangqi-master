@@ -6,11 +6,13 @@ import { useGameStore } from '../../stores/game.store';
 import { useSettingsStore } from '../../stores/settings.store';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { MusicToggle } from './MusicToggle';
+import { ModeNav } from './ModeNav';
 
 export const Header: React.FC = () => {
   const { t } = useTranslation();
   const openDialog = useUiStore((s) => s.openDialog);
   const showConfirm = useUiStore((s) => s.showConfirm);
+  const setLobbyTab = useUiStore((s) => s.setLobbyTab);
   const difficulty = useGameStore((s) => s.difficulty);
   const status = useGameStore((s) => s.status);
   const moveCount = useGameStore((s) => s.moveCount);
@@ -27,15 +29,20 @@ export const Header: React.FC = () => {
   const levelCfg = AI_LEVEL_CONFIG[difficulty];
 
   const handleBackLobby = () => {
-    if (status === 'playing' && moveCount > 0) {
-      showConfirm(t('confirm.lobby'), returnToLobby);
-    } else {
+    const goBack = () => {
+      setLobbyTab('levels');
       returnToLobby();
+    };
+    if (status === 'playing' && moveCount > 0) {
+      showConfirm(t('confirm.lobby'), goBack);
+    } else {
+      goBack();
     }
   };
 
   return (
-    <header className="h-12 bg-ink-elevated/95 backdrop-blur-md border-b border-ink-border px-2.5 sm:px-5 flex items-center justify-between gap-1.5 sm:gap-2 sticky top-0 z-30">
+    <header className="bg-ink-elevated/95 backdrop-blur-md border-b border-ink-border sticky top-0 z-30">
+      <div className="h-12 px-2.5 sm:px-5 flex items-center justify-between gap-1.5 sm:gap-2">
       {/* Left: Brand + Back to Lobby + Active AI Level Pill */}
       <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
         <button
@@ -46,7 +53,7 @@ export const Header: React.FC = () => {
           <span className="w-7 h-7 rounded-lg bg-cinnabar border border-brass/50 flex items-center justify-center font-brush text-ivory text-base shadow-sm group-hover:bg-cinnabar-bright transition-colors flex-shrink-0">
             帥
           </span>
-          <span className="font-display text-lg font-bold text-ivory tracking-tight truncate hidden sm:inline group-hover:text-brass-light transition-colors">
+          <span className="font-display text-lg font-bold text-ivory tracking-tight whitespace-nowrap hidden xl:inline group-hover:text-brass-light transition-colors">
             {t('header.title')}
           </span>
         </button>
@@ -67,10 +74,15 @@ export const Header: React.FC = () => {
               {t('premium.badge')}
             </span>
           )}
-          <span className="text-ivory-subtle font-mono text-[11px] hidden md:inline">
+          <span className="text-ivory-subtle font-mono text-[11px] hidden lg:inline">
             {levelCfg.elo}
           </span>
         </div>
+      </div>
+
+      {/* Center: Always-accessible 3-Mode Switcher */}
+      <div className="hidden lg:flex items-center justify-center">
+        <ModeNav compact />
       </div>
 
       {/* Right: Quick Arena Controls */}
@@ -150,6 +162,10 @@ export const Header: React.FC = () => {
         >
           {t('header.about')}
         </button>
+      </div>
+      </div>
+      <div className="lg:hidden px-2.5 py-1.5 border-t border-ink-border/60 flex justify-center">
+        <ModeNav compact />
       </div>
     </header>
   );

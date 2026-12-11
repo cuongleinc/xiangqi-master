@@ -19,6 +19,9 @@ const vi = {
     coordsToggle: 'Hiện/ẩn tọa độ',
     evalToggle: 'Hiện/ẩn thanh đánh giá',
   },
+  nav: {
+    modesAria: 'Chuyển chế độ luyện tập',
+  },
   footer: {
     tagline: 'Luyện cờ tướng trực tiếp trên trình duyệt — Miễn phí & Không cần máy chủ',
   },
@@ -78,9 +81,18 @@ const vi = {
     },
     tabs: {
       levels: 'Đấu với AI',
-      puzzles: 'Cờ Thế',
+      puzzles: 'Giải Cờ Thế',
       openings: 'Khai Cuộc',
     },
+    modeCards: {
+      levelsBadge: '6 cấp · 800–3000 Elo',
+      levelsDesc: 'Thi đấu với AI trên máy (Standard) hoặc Pikafish NNUE WASM (✦ Premium) kèm Coach phân tích từng nước.',
+      puzzlesBadge: 'Đã giải {{solved}}/{{total}}',
+      puzzlesDesc: 'Chinh phục 12 thế sát cục kinh điển 1–3 nước, chấm đúng/sai tức thì và hướng dẫn chi tiết từng chiêu.',
+      openingsBadge: '{{count}} thế trận chuẩn',
+      openingsDesc: 'Thực chiến từ các thế khai cuộc kinh điển kèm nhận diện tự động và chiến lược hai bên.',
+    },
+    quickPlayBtn: 'Vào chơi ngay',
   },
   puzzles: {
     arenaTitle: 'Luyện Cờ Thế & Sát Chiêu',
@@ -118,6 +130,7 @@ const vi = {
   opening: {
     detectedBadge: 'Nhận diện khai cuộc',
     lobbyDesc: 'Chọn một thế trận bên dưới để vào thẳng khai cuộc chuẩn với AI Lv.{{level}} ({{side}}).',
+    filterAll: 'Tất cả',
     practiceBtn: 'Luyện trận này',
     redPlan: 'Ý đồ Đỏ',
     blackPlan: 'Ý đồ Đen',

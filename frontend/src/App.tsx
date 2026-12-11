@@ -39,6 +39,7 @@ const App: React.FC = () => {
         <BackgroundMusic screen="main" />
         <PuzzleArena />
         {activeDialog === 'about' && <AboutDialog />}
+        <ConfirmDialog />
       </>
     );
   }
@@ -49,6 +50,7 @@ const App: React.FC = () => {
         <BackgroundMusic screen="welcome" />
         <NewGameDialog isInitial />
         {activeDialog === 'about' && <AboutDialog />}
+        <ConfirmDialog />
       </>
     );
   }

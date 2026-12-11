@@ -10,7 +10,10 @@ import type { Move } from '@repo/xiangqi-core';
 import { Color } from '@repo/shared';
 import { playPieceLift } from '../lib/sound';
 
+export type LobbyTab = 'levels' | 'puzzles' | 'openings';
+
 interface UiStoreState {
+  lobbyTab: LobbyTab;
   selectedSquare: [number, number] | null;
   legalMoves: [number, number][];
   hintMove: { from: [number, number]; to: [number, number] } | null;
@@ -19,6 +22,7 @@ interface UiStoreState {
   confirmMessage: string | null;
   confirmCallback: (() => void) | null;
 
+  setLobbyTab: (tab: LobbyTab) => void;
   selectSquare: (
     row: number,
     col: number,
@@ -39,6 +43,7 @@ interface UiStoreState {
 }
 
 export const useUiStore = create<UiStoreState>((set, get) => ({
+  lobbyTab: 'levels',
   selectedSquare: null,
   legalMoves: [],
   hintMove: null,
@@ -46,6 +51,8 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   activeDialog: null,
   confirmMessage: null,
   confirmCallback: null,
+
+  setLobbyTab: (tab) => set({ lobbyTab: tab }),
 
   selectSquare: (row, col, fen, turn, playerColor, interactive) => {
     if (!fen || !interactive || turn !== playerColor) return;

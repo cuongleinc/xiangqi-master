@@ -65,6 +65,18 @@
   animation: fadeUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.stagger-1 {
+  animation-delay: 40ms;
+}
+
+.stagger-2 {
+  animation-delay: 90ms;
+}
+
+.stagger-3 {
+  animation-delay: 140ms;
+}
+
 @keyframes modalIn {
   from {
     opacity: 0;

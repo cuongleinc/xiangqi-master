@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AI_LEVELS, AI_LEVEL_CONFIG, Color } from '@repo/shared';
+import type { Difficulty } from '@repo/shared';
 import { useGameStore } from '../../stores/game.store';
 import { useUiStore } from '../../stores/ui.store';
 import { usePuzzleStore } from '../../stores/puzzle.store';
@@ -11,6 +12,7 @@ import { XIANGQI_PUZZLES, type PuzzleDifficulty } from '../../data/puzzles';
 import { XIANGQI_OPENINGS, type OpeningCategory } from '../../data/openings';
 import { LanguageSwitcher } from '../layout/LanguageSwitcher';
 import { MusicToggle } from '../layout/MusicToggle';
+import { ModeNav } from '../layout/ModeNav';
 
 interface NewGameDialogProps {
   isInitial?: boolean;
@@ -23,8 +25,11 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
     : i18n.language.startsWith('zh')
       ? 'zh'
       : 'en') as 'vi' | 'en' | 'zh';
-  const [lobbyTab, setLobbyTab] = useState<'levels' | 'puzzles' | 'openings'>('levels');
+
+  const lobbyTab = useUiStore((s) => s.lobbyTab);
+  const setLobbyTab = useUiStore((s) => s.setLobbyTab);
   const [puzzleFilter, setPuzzleFilter] = useState<'all' | PuzzleDifficulty>('all');
+  const [openingFilter, setOpeningFilter] = useState<'all' | OpeningCategory>('all');
 
   const startNewGame = useGameStore((s) => s.startNewGame);
   const resumeSavedGame = useGameStore((s) => s.resumeSavedGame);
@@ -186,14 +191,26 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
   }
   const winRate = stats.totalGames > 0 ? Math.round((totalWins / stats.totalGames) * 100) : 0;
 
-  // ═══════════════════════════════════════════════
-  // TRAINING LOBBY (Initial Screen)
-  // ═══════════════════════════════════════════════
+  const filteredPuzzles =
+    puzzleFilter === 'all'
+      ? XIANGQI_PUZZLES
+      : XIANGQI_PUZZLES.filter((p) => p.difficulty === puzzleFilter);
+
+  const filteredOpenings =
+    openingFilter === 'all'
+      ? XIANGQI_OPENINGS
+      : XIANGQI_OPENINGS.filter((o) => o.category === openingFilter);
+
+  const puzzleProgressPct = Math.round((solvedPuzzleIds.length / XIANGQI_PUZZLES.length) * 100);
+
+  // ═══════════════════════════════════════════════════════════════════
+  // REDESIGNED EDITORIAL TRAINING HUB (Clear 3-Mode Discovery)
+  // ═══════════════════════════════════════════════════════════════════
   return (
     <div className="atelier-bg min-h-[100dvh] flex flex-col">
-      {/* Top Bar — always clean & responsive */}
-      <header className="w-full border-b border-ink-border/70 bg-ink-elevated/80 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      {/* Unified Header with Always-Visible Mode Switcher */}
+      <header className="w-full border-b border-ink-border/80 bg-ink-elevated/90 backdrop-blur-md sticky top-0 z-30">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-8 h-8 rounded-lg bg-cinnabar border border-brass/50 flex items-center justify-center font-brush text-ivory text-lg shadow-sm flex-shrink-0">
               帥
@@ -202,13 +219,17 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
               <span className="font-display text-lg sm:text-xl font-bold text-ivory tracking-tight block leading-none">
                 {t('lobby.title')}
               </span>
-              <span className="text-[11px] text-ivory-subtle hidden sm:block mt-0.5">
+              <span className="text-[11px] text-ivory-subtle hidden xl:block mt-0.5">
                 {t('header.subtitle')}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+          <div className="hidden md:flex items-center justify-center">
+            <ModeNav />
+          </div>
+
+          <div className="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
             <button
               onClick={toggleSfx}
               title={sfxEnabled ? t('header.sfxOn') : t('header.sfxOff')}
@@ -241,437 +262,582 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10 flex items-center">
-        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-9 items-start">
-          {/* ─── Left Column: Hero + Side Picker + Actions + Progress ─── */}
-          <section className="lg:col-span-5 space-y-5 animate-fade-up">
-            <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brass/10 border border-brass/30 text-[11px] font-semibold tracking-wider text-brass-light mb-3">
-                <span className="w-1.5 h-1.5 rounded-full bg-cinnabar-bright" />
-                {t('lobby.badge')}
+      <main className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-7 space-y-6">
+        {/* ─── Compact Hero Identity + Inline Stats Capsule ─── */}
+        <section className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 animate-fade-up">
+          <div className="space-y-1.5">
+            <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-brass/10 border border-brass/30 text-[10.5px] font-semibold tracking-wider text-brass-light">
+              <span className="w-1.5 h-1.5 rounded-full bg-cinnabar-bright" />
+              {t('lobby.badge')}
+            </div>
+            <h1 className="font-display text-3xl sm:text-4xl font-bold text-ivory tracking-tight leading-none">
+              {t('lobby.title')}
+            </h1>
+            <p className="text-xs sm:text-sm text-ivory-muted max-w-2xl leading-relaxed">
+              {t('lobby.subtitle')}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Compact Stats Capsule */}
+            <div className="inline-flex items-center gap-3 px-3.5 py-2 rounded-xl bg-ink-elevated/90 border border-ink-border text-xs">
+              <div className="flex items-baseline gap-1">
+                <span className="font-mono font-bold text-ivory">{stats.totalGames}</span>
+                <span className="text-ivory-subtle text-[11px]">{t('lobby.stats.games')}</span>
               </div>
-              <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold text-ivory leading-[1.12] tracking-tight">
-                {t('lobby.title')}
-              </h1>
-              <p className="text-sm text-ivory-muted leading-relaxed mt-2.5">
-                {t('lobby.subtitle')}
+              <span className="text-ink-border">·</span>
+              <div className="flex items-baseline gap-1">
+                <span className="font-mono font-bold text-jade">{winRate}%</span>
+                <span className="text-ivory-subtle text-[11px]">{t('lobby.stats.winRate')}</span>
+              </div>
+              <span className="text-ink-border">·</span>
+              <div className="flex items-baseline gap-1">
+                <span className="font-mono font-bold text-brass-light">{levelsCleared}/6</span>
+                <span className="text-ivory-subtle text-[11px]">{t('lobby.stats.cleared')}</span>
+              </div>
+            </div>
+
+            {hasSavedGame && (
+              <button
+                onClick={resumeSavedGame}
+                className="px-3.5 py-2 rounded-xl bg-cinnabar/15 hover:bg-cinnabar/25 border border-cinnabar/55 text-ivory text-xs font-semibold transition-all shadow-sm"
+              >
+                ↺ {t('lobby.resumeGame')}
+              </button>
+            )}
+          </div>
+        </section>
+
+        {/* ─── Prominent 3-Mode Feature Showcase (Immediately Scannable Above the Fold) ─── */}
+        <section
+          aria-label={t('nav.modesAria')}
+          className="grid grid-cols-1 md:grid-cols-3 gap-3.5 animate-fade-up stagger-1"
+        >
+          {/* Mode 1: Play vs AI */}
+          <button
+            type="button"
+            onClick={() => setLobbyTab('levels')}
+            className={`group relative overflow-hidden rounded-2xl p-4 sm:p-5 border text-left transition-all duration-200 flex flex-col justify-between gap-3 ${
+              lobbyTab === 'levels'
+                ? 'bg-gradient-to-br from-brass/18 via-ink-card to-ink-elevated border-brass-light shadow-xl ring-1 ring-brass/40'
+                : 'bg-ink-elevated/85 border-ink-border hover:border-brass/45 hover:bg-ink-card/75'
+            }`}
+          >
+            {lobbyTab === 'levels' && (
+              <span className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-cinnabar-bright via-brass-light to-brass" />
+            )}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none select-none font-brush text-7xl text-ivory/[0.045] group-hover:text-brass/[0.08] transition-colors absolute -bottom-2 right-3 leading-none"
+            >
+              將
+            </span>
+
+            <div className="relative z-10 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold border ${
+                    lobbyTab === 'levels'
+                      ? 'bg-brass/20 text-brass-light border-brass/50'
+                      : 'bg-ink-card text-ivory-muted border-ink-border'
+                  }`}
+                >
+                  {t('lobby.modeCards.levelsBadge')}
+                </span>
+                <span className="px-2 py-0.5 rounded bg-brass/15 border border-brass/35 text-[9.5px] font-bold tracking-wider text-brass-light">
+                  {t('premium.badge')}
+                </span>
+              </div>
+
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-ivory group-hover:text-brass-light transition-colors flex items-center gap-2">
+                <span className="w-7 h-7 rounded-lg bg-cinnabar/20 border border-cinnabar/50 text-ivory font-brush text-base flex items-center justify-center flex-shrink-0">
+                  將
+                </span>
+                <span>{t('lobby.tabs.levels')}</span>
+              </h2>
+              <p className="text-xs text-ivory-muted leading-relaxed pr-6">
+                {t('lobby.modeCards.levelsDesc')}
               </p>
             </div>
+          </button>
 
-            {/* Side Selector */}
-            <div className="space-y-2">
-              <div className="text-xs font-semibold uppercase tracking-wider text-ivory-muted">
-                {t('lobby.sideSection')}
-              </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  onClick={() => setPlayerColor(Color.RED)}
-                  className={`flex items-center gap-2 sm:gap-3 p-2.5 sm:p-3 rounded-xl border text-left transition-all ${
-                    playerColor === Color.RED
-                      ? 'bg-cinnabar/15 border-cinnabar shadow-md ring-1 ring-cinnabar/30'
-                      : 'bg-ink-elevated/90 border-ink-border hover:border-brass/35'
-                  }`}
-                >
-                  <span className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#F8ECD4] text-[#B91C1C] font-brush text-lg sm:text-xl font-bold flex items-center justify-center flex-shrink-0 border-2 border-[#9C5C2E] shadow-sm">
-                    帥
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-xs sm:text-sm font-semibold text-ivory leading-snug">
-                      {t('lobby.sideRed')}
-                    </div>
-                    <div className="text-[11px] text-ivory-subtle leading-snug mt-0.5">
-                      {t('lobby.sideRedDesc')}
-                    </div>
-                  </div>
-                </button>
+          {/* Mode 2: Tactical Puzzles */}
+          <button
+            type="button"
+            onClick={() => setLobbyTab('puzzles')}
+            className={`group relative overflow-hidden rounded-2xl p-4 sm:p-5 border text-left transition-all duration-200 flex flex-col justify-between gap-3 ${
+              lobbyTab === 'puzzles'
+                ? 'bg-gradient-to-br from-jade/18 via-ink-card to-ink-elevated border-jade shadow-xl ring-1 ring-jade/35'
+                : 'bg-ink-elevated/85 border-ink-border hover:border-jade/55 hover:bg-ink-card/75'
+            }`}
+          >
+            {lobbyTab === 'puzzles' && (
+              <span className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-jade via-brass-light to-jade" />
+            )}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none select-none font-brush text-7xl text-ivory/[0.045] group-hover:text-jade/[0.1] transition-colors absolute -bottom-2 right-3 leading-none"
+            >
+              殺
+            </span>
 
-                <button
-                  onClick={() => setPlayerColor(Color.BLACK)}
-                  className={`flex items-center gap-2 sm:gap-3 p-2.5 sm:p-3 rounded-xl border text-left transition-all ${
-                    playerColor === Color.BLACK
-                      ? 'bg-brass/15 border-brass shadow-md ring-1 ring-brass/30'
-                      : 'bg-ink-elevated/90 border-ink-border hover:border-brass/35'
-                  }`}
-                >
-                  <span className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#EADBBC] text-[#1A1E24] font-brush text-lg sm:text-xl font-bold flex items-center justify-center flex-shrink-0 border-2 border-[#6A5233] shadow-sm">
-                    將
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-xs sm:text-sm font-semibold text-ivory leading-snug">
-                      {t('lobby.sideBlack')}
-                    </div>
-                    <div className="text-[11px] text-ivory-subtle leading-snug mt-0.5">
-                      {t('lobby.sideBlackDesc')}
-                    </div>
-                  </div>
-                </button>
-              </div>
-            </div>
-
-            {/* Primary Actions */}
-            <div className="space-y-2.5 pt-1">
-              {isSelectedPremium && (
-                <div className="p-3 rounded-xl bg-gradient-to-r from-brass/15 via-ink-card to-ink-card border border-brass/50 text-xs space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-brass-light">
-                      {t('premium.engineTitle')}
-                    </span>
-                    <span className="px-1.5 py-0.5 rounded bg-brass text-ink text-[10px] font-bold tracking-wider flex-shrink-0">
-                      {t('premium.badge')}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-ivory-muted leading-snug">
-                    {pikafishStatus.cached || pikafishStatus.phase === 'ready'
-                      ? `✓ ${t('premium.cachedReady')}`
-                      : t('premium.firstLoadHint')}
-                  </p>
-                </div>
-              )}
-
-              <button
-                onClick={handleStart}
-                className={`w-full py-3.5 px-5 rounded-xl font-semibold text-sm sm:text-base tracking-wide border shadow-xl transition-all flex items-center justify-between ${
-                  isSelectedPremium
-                    ? 'bg-gradient-to-r from-[#8E241E] via-[#B4342D] to-[#9E7B3B] hover:brightness-110 text-ivory border-brass-light/70'
-                    : 'bg-gradient-to-r from-cinnabar-deep via-cinnabar to-cinnabar-deep hover:from-cinnabar hover:to-cinnabar-bright text-ivory border-brass/45'
-                }`}
-              >
-                <span>
-                  {isSelectedPremium ? `✦ ${t('premium.startCta')}` : t('lobby.startPractice')}
+            <div className="relative z-10 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-jade/15 text-jade border border-jade/40">
+                  {t('lobby.modeCards.puzzlesBadge', {
+                    solved: solvedPuzzleIds.length,
+                    total: XIANGQI_PUZZLES.length,
+                  })}
                 </span>
-                <span className="text-xs font-mono bg-black/30 px-2.5 py-1 rounded-lg text-brass-light">
-                  Lv.{selectedCfg.level} · {selectedCfg.elo}
+                <span className="text-[11px] font-mono text-jade font-bold">
+                  {puzzleProgressPct}%
                 </span>
-              </button>
-
-              {hasSavedGame && (
-                <button
-                  onClick={resumeSavedGame}
-                  className="w-full py-2.5 px-4 rounded-xl bg-ink-elevated border border-brass/40 text-brass-light hover:bg-brass/10 text-xs sm:text-sm font-semibold transition-all"
-                >
-                  ↺ {t('lobby.resumeGame')}
-                </button>
-              )}
-            </div>
-
-            {/* Practice Progress Summary */}
-            <div className="p-3.5 rounded-xl bg-ink-elevated/90 border border-ink-border">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-ivory-subtle mb-2.5">
-                {t('lobby.stats.title')}
               </div>
-              <div className="grid grid-cols-4 gap-2 text-center">
-                <div className="p-2 rounded-lg bg-ink-card border border-ink-border/70">
-                  <div className="font-mono text-base font-bold text-ivory">{stats.totalGames}</div>
-                  <div className="text-[10px] text-ivory-subtle mt-0.5">{t('lobby.stats.games')}</div>
-                </div>
-                <div className="p-2 rounded-lg bg-ink-card border border-ink-border/70">
-                  <div className="font-mono text-base font-bold text-jade">{winRate}%</div>
-                  <div className="text-[10px] text-ivory-subtle mt-0.5">{t('lobby.stats.winRate')}</div>
-                </div>
-                <div className="p-2 rounded-lg bg-ink-card border border-ink-border/70">
-                  <div className="font-mono text-base font-bold text-brass-light">{stats.bestStreak}</div>
-                  <div className="text-[10px] text-ivory-subtle mt-0.5">{t('lobby.stats.streak')}</div>
-                </div>
-                <div className="p-2 rounded-lg bg-ink-card border border-ink-border/70">
-                  <div className="font-mono text-base font-bold text-ivory">{levelsCleared}/6</div>
-                  <div className="text-[10px] text-ivory-subtle mt-0.5">{t('lobby.stats.cleared')}</div>
-                </div>
-              </div>
-            </div>
-          </section>
 
-          {/* ─── Right Column: 3-Mode Training Hub (AI Levels / Puzzles / Openings) ─── */}
-          <section className="lg:col-span-7 space-y-3 animate-fade-up">
-            {/* Mode Tab Bar */}
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="inline-flex p-1 rounded-xl bg-ink-elevated border border-ink-border gap-1">
-                <button
-                  onClick={() => setLobbyTab('levels')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                    lobbyTab === 'levels'
-                      ? 'bg-brass text-ink shadow-sm'
-                      : 'text-ivory-muted hover:text-ivory'
-                  }`}
-                >
-                  {t('lobby.tabs.levels')}
-                </button>
-                <button
-                  onClick={() => setLobbyTab('puzzles')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 ${
-                    lobbyTab === 'puzzles'
-                      ? 'bg-brass text-ink shadow-sm'
-                      : 'text-ivory-muted hover:text-ivory'
-                  }`}
-                >
-                  <span>{t('lobby.tabs.puzzles')}</span>
-                  <span
-                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
-                      lobbyTab === 'puzzles'
-                        ? 'bg-ink/20 text-ink'
-                        : 'bg-jade/15 text-jade'
-                    }`}
-                  >
-                    {solvedPuzzleIds.length}/{XIANGQI_PUZZLES.length}
-                  </span>
-                </button>
-                <button
-                  onClick={() => setLobbyTab('openings')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 ${
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-ivory group-hover:text-jade transition-colors flex items-center gap-2">
+                <span className="w-7 h-7 rounded-lg bg-jade/20 border border-jade/50 text-jade font-brush text-base flex items-center justify-center flex-shrink-0">
+                  殺
+                </span>
+                <span>{t('lobby.tabs.puzzles')}</span>
+              </h2>
+              <p className="text-xs text-ivory-muted leading-relaxed pr-6">
+                {t('lobby.modeCards.puzzlesDesc')}
+              </p>
+            </div>
+          </button>
+
+          {/* Mode 3: Opening Practice */}
+          <button
+            type="button"
+            onClick={() => setLobbyTab('openings')}
+            className={`group relative overflow-hidden rounded-2xl p-4 sm:p-5 border text-left transition-all duration-200 flex flex-col justify-between gap-3 ${
+              lobbyTab === 'openings'
+                ? 'bg-gradient-to-br from-cinnabar/20 via-ink-card to-ink-elevated border-brass-light shadow-xl ring-1 ring-brass/40'
+                : 'bg-ink-elevated/85 border-ink-border hover:border-brass/45 hover:bg-ink-card/75'
+            }`}
+          >
+            {lobbyTab === 'openings' && (
+              <span className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-brass via-cinnabar-bright to-brass-light" />
+            )}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none select-none font-brush text-7xl text-ivory/[0.045] group-hover:text-brass/[0.08] transition-colors absolute -bottom-2 right-3 leading-none"
+            >
+              譜
+            </span>
+
+            <div className="relative z-10 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold border ${
                     lobbyTab === 'openings'
-                      ? 'bg-brass text-ink shadow-sm'
-                      : 'text-ivory-muted hover:text-ivory'
+                      ? 'bg-brass/20 text-brass-light border-brass/50'
+                      : 'bg-ink-card text-ivory-muted border-ink-border'
                   }`}
                 >
-                  <span>{t('lobby.tabs.openings')}</span>
-                  <span
-                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
-                      lobbyTab === 'openings'
-                        ? 'bg-ink/20 text-ink'
-                        : 'bg-ink-card text-ivory-subtle'
+                  {t('lobby.modeCards.openingsBadge', { count: XIANGQI_OPENINGS.length })}
+                </span>
+              </div>
+
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-ivory group-hover:text-brass-light transition-colors flex items-center gap-2">
+                <span className="w-7 h-7 rounded-lg bg-brass/20 border border-brass/45 text-brass-light font-brush text-base flex items-center justify-center flex-shrink-0">
+                  譜
+                </span>
+                <span>{t('lobby.tabs.openings')}</span>
+              </h2>
+              <p className="text-xs text-ivory-muted leading-relaxed pr-6">
+                {t('lobby.modeCards.openingsDesc')}
+              </p>
+            </div>
+          </button>
+        </section>
+
+        {/* ═══════════════════════════════════════════════ */}
+        {/* WORKSPACE 1: PLAY VS AI (6 LEVELS + LAUNCH BAR) */}
+        {/* ═══════════════════════════════════════════════ */}
+        {lobbyTab === 'levels' && (
+          <section className="space-y-4 animate-fade-up stagger-2">
+            {/* Unified Match Launch Bar */}
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-ink-elevated/95 border border-brass/35 shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+              {/* Side Selector */}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-ivory-subtle mr-1">
+                  {t('lobby.sideSection')}:
+                </span>
+                <div className="inline-flex p-1 rounded-xl bg-ink-card border border-ink-border gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setPlayerColor(Color.RED)}
+                    className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                      playerColor === Color.RED
+                        ? 'bg-cinnabar/25 border border-cinnabar text-ivory shadow-sm'
+                        : 'text-ivory-muted hover:text-ivory border border-transparent'
                     }`}
                   >
-                    {XIANGQI_OPENINGS.length}
+                    <span className="w-5 h-5 rounded-full bg-[#F8ECD4] text-[#B91C1C] font-brush text-xs font-bold flex items-center justify-center border border-[#9C5C2E]">
+                      帥
+                    </span>
+                    <span>{t('lobby.sideRed')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPlayerColor(Color.BLACK)}
+                    className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                      playerColor === Color.BLACK
+                        ? 'bg-brass/20 border border-brass text-ivory shadow-sm'
+                        : 'text-ivory-muted hover:text-ivory border border-transparent'
+                    }`}
+                  >
+                    <span className="w-5 h-5 rounded-full bg-[#EADBBC] text-[#1A1E24] font-brush text-xs font-bold flex items-center justify-center border border-[#6A5233]">
+                      將
+                    </span>
+                    <span>{t('lobby.sideBlack')}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Premium Status + Primary CTA */}
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 lg:ml-auto">
+                {isSelectedPremium && (
+                  <div className="px-3 py-1.5 rounded-xl bg-brass/10 border border-brass/35 text-[11px] text-ivory-muted flex items-center gap-2">
+                    <span className="font-bold text-brass-light">{t('premium.badge')}</span>
+                    <span className="truncate">
+                      {pikafishStatus.cached || pikafishStatus.phase === 'ready'
+                        ? `✓ ${t('premium.cachedReady')}`
+                        : t('premium.firstLoadHint')}
+                    </span>
+                  </div>
+                )}
+
+                <button
+                  onClick={handleStart}
+                  className={`py-2.5 px-5 rounded-xl font-semibold text-sm tracking-wide border shadow-lg transition-all flex items-center justify-center gap-3 flex-shrink-0 ${
+                    isSelectedPremium
+                      ? 'bg-gradient-to-r from-[#8E241E] via-[#B4342D] to-[#9E7B3B] hover:brightness-110 text-ivory border-brass-light/70'
+                      : 'bg-gradient-to-r from-cinnabar-deep via-cinnabar to-cinnabar-deep hover:from-cinnabar hover:to-cinnabar-bright text-ivory border-brass/45'
+                  }`}
+                >
+                  <span>
+                    {isSelectedPremium ? `✦ ${t('premium.startCta')}` : t('lobby.startPractice')}
+                  </span>
+                  <span className="text-xs font-mono bg-black/30 px-2 py-0.5 rounded-md text-brass-light">
+                    Lv.{selectedCfg.level} · {selectedCfg.elo}
                   </span>
                 </button>
               </div>
-
-              {lobbyTab === 'levels' && (
-                <span className="text-[11px] font-mono text-ivory-subtle">
-                  800 — 3000 Elo
-                </span>
-              )}
             </div>
 
-            {lobbyTab === 'levels' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {AI_LEVELS.map((lvl) => {
-                  const cfg = AI_LEVEL_CONFIG[lvl];
-                  const active = difficulty === lvl;
-                  const isPrem = isPremiumDifficulty(lvl);
-                  const lvlStats = stats.byLevel[lvl];
-                  const totalLvlGames = (lvlStats?.wins || 0) + (lvlStats?.draws || 0) + (lvlStats?.losses || 0);
-                  const cleared = (lvlStats?.wins || 0) > 0;
+            {/* 6-Level Grid (3x2 on desktop) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {AI_LEVELS.map((lvl) => {
+                const cfg = AI_LEVEL_CONFIG[lvl];
+                const active = difficulty === lvl;
+                const isPrem = isPremiumDifficulty(lvl);
+                const lvlStats = stats.byLevel[lvl];
+                const totalLvlGames = (lvlStats?.wins || 0) + (lvlStats?.draws || 0) + (lvlStats?.losses || 0);
+                const cleared = (lvlStats?.wins || 0) > 0;
 
-                  return (
-                    <button
-                      key={lvl}
-                      onClick={() => setDifficulty(lvl)}
-                      className={`group p-4 rounded-xl border text-left transition-all duration-150 flex flex-col justify-between gap-2.5 relative overflow-hidden ${
-                        active
-                          ? isPrem
-                            ? 'bg-gradient-to-br from-brass/20 via-ink-card to-ink-card border-brass-light shadow-lg ring-1 ring-brass-light/45'
-                            : 'bg-ink-card border-brass shadow-lg ring-1 ring-brass/35'
-                          : isPrem
-                            ? 'bg-gradient-to-br from-brass/10 via-ink-elevated to-ink-elevated border-brass/45 hover:border-brass-light/70'
-                            : 'bg-ink-elevated/85 border-ink-border hover:border-brass/40 hover:bg-ink-card/70'
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span
-                              className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold ${
-                                active
-                                  ? 'bg-brass text-ink'
-                                  : isPrem
-                                    ? 'bg-brass/20 text-brass-light border border-brass/45'
-                                    : 'bg-ink-card text-brass border border-ink-border'
-                              }`}
-                            >
-                              LV.{cfg.level}
-                            </span>
-                            <span className="font-serif text-sm text-ivory-muted">
-                              {t(`levels.${lvl}.chinese`)}
-                            </span>
-                            {isPrem && (
-                              <span className="px-1.5 py-0.5 rounded bg-brass/20 border border-brass/50 text-[9px] font-bold tracking-wider text-brass-light">
-                                {t('premium.badge')}
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-1.5 flex-shrink-0">
-                            {cleared && (
-                              <span className="px-1.5 py-0.5 rounded bg-jade/15 border border-jade/40 text-jade text-[10px] font-semibold">
-                                ✓ {t('lobby.stats.beaten')}
-                              </span>
-                            )}
-                            <span className="font-mono text-xs text-ivory-subtle">
-                              {cfg.elo}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="text-base font-bold text-ivory mt-2 group-hover:text-brass-light transition-colors flex items-center justify-between gap-2">
-                          <span>{t(`levels.${lvl}.name`)}</span>
+                return (
+                  <button
+                    key={lvl}
+                    onClick={() => setDifficulty(lvl)}
+                    className={`group p-4 rounded-xl border text-left transition-all duration-150 flex flex-col justify-between gap-2.5 ${
+                      active
+                        ? isPrem
+                          ? 'bg-gradient-to-br from-brass/20 via-ink-card to-ink-card border-brass-light shadow-lg ring-1 ring-brass-light/45'
+                          : 'bg-ink-card border-brass shadow-lg ring-1 ring-brass/35'
+                        : isPrem
+                          ? 'bg-gradient-to-br from-brass/10 via-ink-elevated to-ink-elevated border-brass/40 hover:border-brass-light/70'
+                          : 'bg-ink-elevated/85 border-ink-border hover:border-brass/40 hover:bg-ink-card/70'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           <span
-                            className={`text-[10px] font-medium px-1.5 py-0.5 rounded ${
-                              isPrem
-                                ? 'bg-cinnabar/20 text-brass-light border border-brass/30'
-                                : 'text-ivory-subtle'
+                            className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold ${
+                              active
+                                ? 'bg-brass text-ink'
+                                : isPrem
+                                  ? 'bg-brass/20 text-brass-light border border-brass/45'
+                                  : 'bg-ink-card text-brass border border-ink-border'
                             }`}
                           >
-                            {isPrem ? t('premium.engineShort') : t('premium.standardShort')}
+                            LV.{cfg.level}
+                          </span>
+                          <span className="font-serif text-sm text-ivory-muted">
+                            {t(`levels.${lvl}.chinese`)}
+                          </span>
+                          {isPrem && (
+                            <span className="px-1.5 py-0.5 rounded bg-brass/20 border border-brass/50 text-[9px] font-bold tracking-wider text-brass-light">
+                              {t('premium.badge')}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1.5 flex-shrink-0">
+                          {cleared && (
+                            <span className="px-1.5 py-0.5 rounded bg-jade/15 border border-jade/40 text-jade text-[10px] font-semibold">
+                              ✓ {t('lobby.stats.beaten')}
+                            </span>
+                          )}
+                          <span className="font-mono text-xs text-ivory-subtle">
+                            {cfg.elo}
                           </span>
                         </div>
-                        <p className="text-xs text-ivory-muted leading-relaxed mt-1">
-                          {t(`levels.${lvl}.desc`)}
-                        </p>
                       </div>
 
-                      <div className="pt-2 border-t border-ink-border/60 flex items-center justify-between text-[11px] text-ivory-subtle">
-                        <span>
-                          {totalLvlGames > 0
-                            ? t('lobby.stats.record', {
-                                wins: lvlStats?.wins || 0,
-                                draws: lvlStats?.draws || 0,
-                                losses: lvlStats?.losses || 0,
-                              })
-                            : '0W · 0D · 0L'}
+                      <div className="text-base font-bold text-ivory mt-2 group-hover:text-brass-light transition-colors flex items-center justify-between gap-2">
+                        <span>{t(`levels.${lvl}.name`)}</span>
+                        <span
+                          className={`text-[10px] font-medium px-1.5 py-0.5 rounded ${
+                            isPrem
+                              ? 'bg-cinnabar/20 text-brass-light border border-brass/30'
+                              : 'text-ivory-subtle'
+                          }`}
+                        >
+                          {isPrem ? t('premium.engineShort') : t('premium.standardShort')}
                         </span>
-                        {lvlStats?.bestAccuracy !== null && lvlStats?.bestAccuracy !== undefined && (
-                          <span className="font-mono text-brass-dim">
-                            {lvlStats.bestAccuracy}%
+                      </div>
+                      <p className="text-xs text-ivory-muted leading-relaxed mt-1">
+                        {t(`levels.${lvl}.desc`)}
+                      </p>
+                    </div>
+
+                    <div className="pt-2 border-t border-ink-border/60 flex items-center justify-between text-[11px] text-ivory-subtle">
+                      <span>
+                        {totalLvlGames > 0
+                          ? t('lobby.stats.record', {
+                              wins: lvlStats?.wins || 0,
+                              draws: lvlStats?.draws || 0,
+                              losses: lvlStats?.losses || 0,
+                            })
+                          : '0W · 0D · 0L'}
+                      </span>
+                      {lvlStats?.bestAccuracy !== null && lvlStats?.bestAccuracy !== undefined && (
+                        <span className="font-mono text-brass-dim">
+                          {lvlStats.bestAccuracy}%
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* ═══════════════════════════════════════════════ */}
+        {/* WORKSPACE 2: TACTICAL PUZZLES (12 MATES)        */}
+        {/* ═══════════════════════════════════════════════ */}
+        {lobbyTab === 'puzzles' && (
+          <section className="space-y-4 animate-fade-up stagger-2">
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-ink-elevated/95 border border-jade/35 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {(['all', 'basic', 'intermediate', 'advanced'] as const).map((f) => (
+                  <button
+                    key={f}
+                    onClick={() => setPuzzleFilter(f)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                      puzzleFilter === f
+                        ? 'bg-jade/20 text-jade border-jade/55'
+                        : 'bg-ink-card text-ivory-muted border-ink-border hover:text-ivory'
+                    }`}
+                  >
+                    {t(`puzzles.filter.${f}`)}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-3">
+                <div className="hidden sm:flex items-center gap-2 text-xs text-ivory-muted">
+                  <div className="w-24 h-1.5 rounded-full bg-ink-card border border-ink-border overflow-hidden">
+                    <div
+                      className="h-full bg-jade transition-all duration-300"
+                      style={{ width: `${puzzleProgressPct}%` }}
+                    />
+                  </div>
+                  <span className="font-mono text-jade font-semibold">
+                    {solvedPuzzleIds.length}/{XIANGQI_PUZZLES.length}
+                  </span>
+                </div>
+
+                <button
+                  onClick={() => openPuzzleMode()}
+                  className="py-2 px-4 rounded-xl bg-jade hover:brightness-110 text-ink text-xs sm:text-sm font-bold shadow-lg transition-all flex items-center gap-2"
+                >
+                  <span>✦ {t('puzzles.startFirstUnsolved')}</span>
+                  <span>→</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {filteredPuzzles.map((p) => {
+                const idx = XIANGQI_PUZZLES.findIndex((x) => x.id === p.id) + 1;
+                const solved = solvedPuzzleIds.includes(p.id);
+                const diffCls =
+                  p.difficulty === 'basic'
+                    ? 'bg-jade/15 text-jade border-jade/40'
+                    : p.difficulty === 'intermediate'
+                      ? 'bg-amber/15 text-amber border-amber/40'
+                      : 'bg-cinnabar/20 text-cinnabar-bright border-cinnabar/45';
+                return (
+                  <button
+                    key={p.id}
+                    onClick={() => openPuzzleMode(p.id)}
+                    className={`group p-4 rounded-xl border text-left transition-all hover:border-brass/60 flex flex-col justify-between gap-2.5 ${
+                      solved
+                        ? 'bg-ink-card/90 border-jade/45'
+                        : 'bg-ink-elevated/90 border-ink-border hover:bg-ink-card/75'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="w-6 h-6 rounded-md bg-ink-card border border-ink-border text-[11px] font-mono font-bold text-brass-light flex items-center justify-center">
+                            {idx}
+                          </span>
+                          <span className={`px-2 py-0.5 rounded border text-[10px] font-semibold ${diffCls}`}>
+                            {t(`puzzles.difficulty.${p.difficulty}`)} · {p.movesToMate}
+                          </span>
+                        </div>
+                        {solved && (
+                          <span className="px-2 py-0.5 rounded bg-jade/15 border border-jade/40 text-[10.5px] font-bold text-jade">
+                            ✓ {t('puzzles.solvedBadge')}
                           </span>
                         )}
                       </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+                      <div className="text-sm font-bold text-ivory mt-2.5 group-hover:text-brass-light transition-colors">
+                        {p.title[loc]}
+                      </div>
+                      <p className="text-xs text-ivory-muted mt-1 line-clamp-2 leading-relaxed">
+                        {p.description[loc]}
+                      </p>
+                    </div>
+                    <div className="text-[11px] text-brass-light font-medium pt-2 border-t border-ink-border/60 flex items-center justify-between">
+                      <span className="truncate">{p.motif[loc]}</span>
+                      <span>→</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
-            {lobbyTab === 'puzzles' && (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    {(['all', 'basic', 'intermediate', 'advanced'] as const).map((f) => (
-                      <button
-                        key={f}
-                        onClick={() => setPuzzleFilter(f)}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
-                          puzzleFilter === f
-                            ? 'bg-brass/20 text-brass-light border-brass/50'
-                            : 'bg-ink-card text-ivory-muted border-ink-border hover:text-ivory'
-                        }`}
-                      >
-                        {t(`puzzles.filter.${f}`)}
-                      </button>
-                    ))}
-                  </div>
+        {/* ═══════════════════════════════════════════════ */}
+        {/* WORKSPACE 3: OPENING PRACTICE (14 SYSTEMS)      */}
+        {/* ═══════════════════════════════════════════════ */}
+        {lobbyTab === 'openings' && (
+          <section className="space-y-4 animate-fade-up stagger-2">
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-ink-elevated/95 border border-brass/35 shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              {/* Style Filter Pills */}
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {(['all', 'aggressive', 'balanced', 'positional'] as const).map((cat) => (
                   <button
-                    onClick={() => openPuzzleMode()}
-                    className="px-3 py-1.5 rounded-lg bg-cinnabar hover:bg-cinnabar-bright text-ivory text-xs font-semibold border border-brass/40 transition-colors"
+                    key={cat}
+                    onClick={() => setOpeningFilter(cat)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                      openingFilter === cat
+                        ? 'bg-brass/20 text-brass-light border-brass/50'
+                        : 'bg-ink-card text-ivory-muted border-ink-border hover:text-ivory'
+                    }`}
                   >
-                    {t('puzzles.startFirstUnsolved')} →
+                    {cat === 'all' ? t('opening.filterAll') : t(`opening.category.${cat}`)}
+                  </button>
+                ))}
+              </div>
+
+              {/* Inline Compact Opponent & Side Config */}
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <select
+                  value={difficulty}
+                  onChange={(e) => setDifficulty(e.target.value as Difficulty)}
+                  aria-label={t('lobby.levelSection')}
+                  className="px-2.5 py-1.5 rounded-lg bg-ink-card border border-ink-border text-ivory text-xs font-medium focus:outline-none focus:border-brass"
+                >
+                  {AI_LEVELS.map((lvl) => {
+                    const cfg = AI_LEVEL_CONFIG[lvl];
+                    return (
+                      <option key={lvl} value={lvl}>
+                        Lv.{cfg.level} · {t(`levels.${lvl}.name`)} ({cfg.elo})
+                      </option>
+                    );
+                  })}
+                </select>
+
+                <div className="inline-flex p-0.5 rounded-lg bg-ink-card border border-ink-border gap-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setPlayerColor(Color.RED)}
+                    className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
+                      playerColor === Color.RED
+                        ? 'bg-cinnabar/25 text-ivory border border-cinnabar/60'
+                        : 'text-ivory-muted hover:text-ivory border border-transparent'
+                    }`}
+                  >
+                    帥 {t('common.red')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPlayerColor(Color.BLACK)}
+                    className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
+                      playerColor === Color.BLACK
+                        ? 'bg-brass/20 text-brass-light border border-brass/50'
+                        : 'text-ivory-muted hover:text-ivory border border-transparent'
+                    }`}
+                  >
+                    將 {t('common.black')}
                   </button>
                 </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[460px] overflow-y-auto pr-1">
-                  {XIANGQI_PUZZLES.filter(
-                    (p) => puzzleFilter === 'all' || p.difficulty === puzzleFilter,
-                  ).map((p) => {
-                    const solved = solvedPuzzleIds.includes(p.id);
-                    const diffCls =
-                      p.difficulty === 'basic'
-                        ? 'bg-jade/15 text-jade border-jade/40'
-                        : p.difficulty === 'intermediate'
-                          ? 'bg-amber/15 text-amber border-amber/40'
-                          : 'bg-cinnabar/20 text-cinnabar-bright border-cinnabar/45';
-                    return (
-                      <button
-                        key={p.id}
-                        onClick={() => openPuzzleMode(p.id)}
-                        className={`p-3.5 rounded-xl border text-left transition-all hover:border-brass/60 flex flex-col justify-between gap-2 ${
-                          solved
-                            ? 'bg-ink-card/90 border-jade/40'
-                            : 'bg-ink-elevated/90 border-ink-border'
-                        }`}
-                      >
-                        <div>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className={`px-2 py-0.5 rounded border text-[10px] font-semibold ${diffCls}`}>
-                              {t(`puzzles.difficulty.${p.difficulty}`)} · {p.movesToMate}
-                            </span>
-                            {solved && (
-                              <span className="text-[11px] font-bold text-jade">
-                                ✓ {t('puzzles.solvedBadge')}
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-sm font-bold text-ivory mt-2">
-                            {p.title[loc]}
-                          </div>
-                          <p className="text-xs text-ivory-muted mt-1 line-clamp-2 leading-relaxed">
-                            {p.description[loc]}
-                          </p>
-                        </div>
-                        <div className="text-[11px] text-brass-light font-medium pt-1 border-t border-ink-border/60 flex items-center justify-between">
-                          <span className="truncate">{p.motif[loc]}</span>
-                          <span>→</span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
               </div>
-            )}
+            </div>
 
-            {lobbyTab === 'openings' && (
-              <div className="space-y-3">
-                <p className="text-xs text-ivory-muted leading-relaxed">
-                  {t('opening.lobbyDesc', {
-                    level: selectedCfg.level,
-                    side: playerColor === Color.RED ? t('player.redSide') : t('player.blackSide'),
-                  })}
-                </p>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[460px] overflow-y-auto pr-1">
-                  {XIANGQI_OPENINGS.map((op) => {
-                    const catCls: Record<OpeningCategory, string> = {
-                      aggressive: 'bg-cinnabar/20 text-cinnabar-bright border-cinnabar/40',
-                      balanced: 'bg-brass/15 text-brass-light border-brass/40',
-                      positional: 'bg-jade/15 text-jade border-jade/40',
-                    };
-                    return (
-                      <div
-                        key={op.id}
-                        className="p-3.5 rounded-xl bg-ink-elevated/90 border border-ink-border hover:border-brass/45 transition-all flex flex-col justify-between gap-2.5"
-                      >
-                        <div>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className={`px-2 py-0.5 rounded border text-[10px] font-semibold ${catCls[op.category]}`}>
-                              {t(`opening.category.${op.category}`)}
-                            </span>
-                            <span className="font-brush text-sm text-brass-light">
-                              {op.chineseName}
-                            </span>
-                          </div>
-                          <div className="text-sm font-bold text-ivory mt-2">
-                            {op.name[loc]}
-                          </div>
-                          <p className="text-xs text-ivory-muted mt-1 leading-relaxed">
-                            {op.summary[loc]}
-                          </p>
-                        </div>
-
-                        <button
-                          onClick={() => {
-                            startNewGame(difficulty, playerColor, op.id);
-                          }}
-                          className="w-full py-2 px-3 rounded-lg bg-ink-card hover:bg-brass/20 border border-brass/35 text-xs font-semibold text-brass-light transition-colors flex items-center justify-between"
-                        >
-                          <span>{t('opening.practiceBtn')}</span>
-                          <span>→</span>
-                        </button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {filteredOpenings.map((op) => {
+                const catCls: Record<OpeningCategory, string> = {
+                  aggressive: 'bg-cinnabar/20 text-cinnabar-bright border-cinnabar/40',
+                  balanced: 'bg-brass/15 text-brass-light border-brass/40',
+                  positional: 'bg-jade/15 text-jade border-jade/40',
+                };
+                return (
+                  <div
+                    key={op.id}
+                    className="p-4 rounded-xl bg-ink-elevated/90 border border-ink-border hover:border-brass/45 transition-all flex flex-col justify-between gap-3"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={`px-2 py-0.5 rounded border text-[10px] font-semibold ${catCls[op.category]}`}>
+                          {t(`opening.category.${op.category}`)}
+                        </span>
+                        <span className="font-brush text-base text-brass-light">
+                          {op.chineseName}
+                        </span>
                       </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+                      <div className="text-sm font-bold text-ivory mt-2">
+                        {op.name[loc]}
+                      </div>
+                      <p className="text-xs text-ivory-muted mt-1 leading-relaxed">
+                        {op.summary[loc]}
+                      </p>
+                    </div>
+
+                    <button
+                      onClick={() => {
+                        startNewGame(difficulty, playerColor, op.id);
+                      }}
+                      className="w-full py-2 px-3 rounded-lg bg-ink-card hover:bg-brass/20 border border-brass/35 text-xs font-semibold text-brass-light transition-colors flex items-center justify-between"
+                    >
+                      <span>{t('opening.practiceBtn')}</span>
+                      <span>→</span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
           </section>
-        </div>
+        )}
       </main>
 
       {/* Footer */}

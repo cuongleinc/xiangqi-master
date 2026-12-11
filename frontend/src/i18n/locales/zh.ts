@@ -19,6 +19,9 @@ const zh = {
     coordsToggle: '顯示/隱藏坐標',
     evalToggle: '顯示/隱藏局勢條',
   },
+  nav: {
+    modesAria: '切換訓練模式',
+  },
   footer: {
     tagline: '瀏覽器本地 AI 象棋訓練 — 零伺服器、完全免費',
   },
@@ -77,10 +80,19 @@ const zh = {
       bestAcc: '最佳準確率：{{acc}}%',
     },
     tabs: {
-      levels: 'AI 段位對弈',
+      levels: 'AI 對弈',
       puzzles: '殘局殺法',
       openings: '開局定式',
     },
+    modeCards: {
+      levelsBadge: '6 大段位 · 800–3000 Elo',
+      levelsDesc: '與本地標準 AI 或 ✦ 高級 Pikafish NNUE WASM 對弈，附即時著法與局面深度解析。',
+      puzzlesBadge: '已破 {{solved}}/{{total}}',
+      puzzlesDesc: '精選 12 道經 Pikafish 驗證的 1 至 3 步絕殺殘局，提供錯著提示與逐步戰術詳解。',
+      openingsBadge: '{{count}} 套定式',
+      openingsDesc: '一鍵切入經典開局實戰對弈，即時識別陣型並剖析紅黑雙方核心策略。',
+    },
+    quickPlayBtn: '立即開始',
   },
   puzzles: {
     arenaTitle: '經典殺法與殘局訓練',
@@ -118,6 +130,7 @@ const zh = {
   opening: {
     detectedBadge: '識別開局定式',
     lobbyDesc: '選擇下方經典開局陣型，直接切入定式實戰對陣 Lv.{{level}}（{{side}}）。',
+    filterAll: '全部',
     practiceBtn: '練習此開局',
     redPlan: '紅方策略',
     blackPlan: '黑方策略',
