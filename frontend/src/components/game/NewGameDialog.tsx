@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AI_LEVELS, AI_LEVEL_CONFIG, Color } from '@repo/shared';
-import type { Difficulty } from '@repo/shared';
 import { useGameStore } from '../../stores/game.store';
 import { useUiStore } from '../../stores/ui.store';
 import { usePuzzleStore } from '../../stores/puzzle.store';
+import { useOpeningStore } from '../../stores/opening.store';
 import { useSettingsStore } from '../../stores/settings.store';
 import { usePikafishStatus } from '../../hooks/usePikafishStatus';
 import { isPremiumDifficulty } from '../../engine/engine-client';
@@ -40,6 +40,8 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
   const openDialog = useUiStore((s) => s.openDialog);
   const openPuzzleMode = usePuzzleStore((s) => s.openPuzzleMode);
   const solvedPuzzleIds = usePuzzleStore((s) => s.solvedIds);
+  const openOpeningStudy = useOpeningStore((s) => s.openOpeningStudy);
+  const masteredOpeningIds = useOpeningStore((s) => s.masteredIds);
 
   const difficulty = useSettingsStore((s) => s.difficulty);
   const setDifficulty = useSettingsStore((s) => s.setDifficulty);
@@ -202,6 +204,9 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
       : XIANGQI_OPENINGS.filter((o) => o.category === openingFilter);
 
   const puzzleProgressPct = Math.round((solvedPuzzleIds.length / XIANGQI_PUZZLES.length) * 100);
+  const openingProgressPct = Math.round(
+    (masteredOpeningIds.length / XIANGQI_OPENINGS.length) * 100,
+  );
 
   // ═══════════════════════════════════════════════════════════════════
   // REDESIGNED EDITORIAL TRAINING HUB (Clear 3-Mode Discovery)
@@ -435,7 +440,13 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
                       : 'bg-ink-card text-ivory-muted border-ink-border'
                   }`}
                 >
-                  {t('lobby.modeCards.openingsBadge', { count: XIANGQI_OPENINGS.length })}
+                  {t('lobby.modeCards.openingsBadge', {
+                    mastered: masteredOpeningIds.length,
+                    total: XIANGQI_OPENINGS.length,
+                  })}
+                </span>
+                <span className="text-[11px] font-mono text-brass-light font-bold">
+                  {openingProgressPct}%
                 </span>
               </div>
 
@@ -727,11 +738,11 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
         )}
 
         {/* ═══════════════════════════════════════════════ */}
-        {/* WORKSPACE 3: OPENING PRACTICE (14 SYSTEMS)      */}
+        {/* WORKSPACE 3: OPENING MANUALS LIBRARY (12 BOOKS) */}
         {/* ═══════════════════════════════════════════════ */}
         {lobbyTab === 'openings' && (
           <section className="space-y-4 animate-fade-up stagger-2">
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-ink-elevated/95 border border-brass/35 shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-ink-elevated/95 border border-brass/35 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               {/* Style Filter Pills */}
               <div className="flex items-center gap-1.5 flex-wrap">
                 {(['all', 'aggressive', 'balanced', 'positional'] as const).map((cat) => (
@@ -749,90 +760,87 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
                 ))}
               </div>
 
-              {/* Inline Compact Opponent & Side Config */}
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <select
-                  value={difficulty}
-                  onChange={(e) => setDifficulty(e.target.value as Difficulty)}
-                  aria-label={t('lobby.levelSection')}
-                  className="px-2.5 py-1.5 rounded-lg bg-ink-card border border-ink-border text-ivory text-xs font-medium focus:outline-none focus:border-brass"
-                >
-                  {AI_LEVELS.map((lvl) => {
-                    const cfg = AI_LEVEL_CONFIG[lvl];
-                    return (
-                      <option key={lvl} value={lvl}>
-                        Lv.{cfg.level} · {t(`levels.${lvl}.name`)} ({cfg.elo})
-                      </option>
-                    );
-                  })}
-                </select>
-
-                <div className="inline-flex p-0.5 rounded-lg bg-ink-card border border-ink-border gap-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setPlayerColor(Color.RED)}
-                    className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
-                      playerColor === Color.RED
-                        ? 'bg-cinnabar/25 text-ivory border border-cinnabar/60'
-                        : 'text-ivory-muted hover:text-ivory border border-transparent'
-                    }`}
-                  >
-                    帥 {t('common.red')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPlayerColor(Color.BLACK)}
-                    className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
-                      playerColor === Color.BLACK
-                        ? 'bg-brass/20 text-brass-light border border-brass/50'
-                        : 'text-ivory-muted hover:text-ivory border border-transparent'
-                    }`}
-                  >
-                    將 {t('common.black')}
-                  </button>
+              {/* Mastery Progress + Primary Launch Studio CTA */}
+              <div className="flex items-center gap-3">
+                <div className="hidden sm:flex items-center gap-2 text-xs text-ivory-muted">
+                  <div className="w-24 h-1.5 rounded-full bg-ink-card border border-ink-border overflow-hidden">
+                    <div
+                      className="h-full bg-brass-light transition-all duration-300"
+                      style={{ width: `${openingProgressPct}%` }}
+                    />
+                  </div>
+                  <span className="font-mono text-brass-light font-semibold">
+                    {masteredOpeningIds.length}/{XIANGQI_OPENINGS.length}
+                  </span>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => openOpeningStudy()}
+                  className="py-2 px-4 rounded-xl bg-gradient-to-r from-brass to-brass-light hover:brightness-110 text-ink text-xs sm:text-sm font-bold shadow-lg transition-all flex items-center gap-2"
+                >
+                  <span>✦ {t('opening.studyNextBtn')}</span>
+                  <span>→</span>
+                </button>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {filteredOpenings.map((op) => {
+                const idx = XIANGQI_OPENINGS.findIndex((x) => x.id === op.id) + 1;
+                const mastered = masteredOpeningIds.includes(op.id);
                 const catCls: Record<OpeningCategory, string> = {
                   aggressive: 'bg-cinnabar/20 text-cinnabar-bright border-cinnabar/40',
                   balanced: 'bg-brass/15 text-brass-light border-brass/40',
                   positional: 'bg-jade/15 text-jade border-jade/40',
                 };
                 return (
-                  <div
+                  <button
                     key={op.id}
-                    className="p-4 rounded-xl bg-ink-elevated/90 border border-ink-border hover:border-brass/45 transition-all flex flex-col justify-between gap-3"
+                    type="button"
+                    onClick={() => openOpeningStudy(op.id)}
+                    className={`group p-4 rounded-xl border text-left transition-all flex flex-col justify-between gap-2.5 ${
+                      mastered
+                        ? 'bg-ink-card/90 border-brass/50 hover:border-brass-light'
+                        : 'bg-ink-elevated/90 border-ink-border hover:border-brass/55 hover:bg-ink-card/75'
+                    }`}
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className={`px-2 py-0.5 rounded border text-[10px] font-semibold ${catCls[op.category]}`}>
-                          {t(`opening.category.${op.category}`)}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="w-6 h-6 rounded-md bg-ink-card border border-ink-border text-[11px] font-mono font-bold text-brass-light flex items-center justify-center">
+                            {idx}
+                          </span>
+                          <span className={`px-2 py-0.5 rounded border text-[10px] font-semibold ${catCls[op.category]}`}>
+                            {t(`opening.category.${op.category}`)}
+                          </span>
+                          {mastered && (
+                            <span className="px-1.5 py-0.5 rounded bg-jade/15 border border-jade/40 text-[10px] font-bold text-jade">
+                              ✓
+                            </span>
+                          )}
+                        </div>
                         <span className="font-brush text-base text-brass-light">
                           {op.chineseName}
                         </span>
                       </div>
-                      <div className="text-sm font-bold text-ivory mt-2">
+
+                      <div className="text-sm font-bold text-ivory mt-2.5 group-hover:text-brass-light transition-colors">
                         {op.name[loc]}
                       </div>
-                      <p className="text-xs text-ivory-muted mt-1 leading-relaxed">
+                      <div className="text-[11px] text-brass-dim mt-0.5">
+                        {op.classicSource[loc]} · {t('opening.movesCount', { plies: op.canonicalMoves.length, rounds: Math.ceil(op.canonicalMoves.length / 2) })}
+                      </div>
+                      <p className="text-xs text-ivory-muted mt-1.5 line-clamp-2 leading-relaxed">
                         {op.summary[loc]}
                       </p>
                     </div>
 
-                    <button
-                      onClick={() => {
-                        startNewGame(difficulty, playerColor, op.id);
-                      }}
-                      className="w-full py-2 px-3 rounded-lg bg-ink-card hover:bg-brass/20 border border-brass/35 text-xs font-semibold text-brass-light transition-colors flex items-center justify-between"
-                    >
-                      <span>{t('opening.practiceBtn')}</span>
+                    <div className="text-[11px] text-brass-light font-semibold pt-2 border-t border-ink-border/60 flex items-center justify-between">
+                      <span>📖 {t('opening.practiceBtn')}</span>
                       <span>→</span>
-                    </button>
-                  </div>
+                    </div>
+                  </button>
                 );
               })}
             </div>

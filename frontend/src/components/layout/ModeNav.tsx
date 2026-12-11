@@ -4,6 +4,7 @@ import { XIANGQI_PUZZLES } from '../../data/puzzles';
 import { XIANGQI_OPENINGS } from '../../data/openings';
 import { useGameStore } from '../../stores/game.store';
 import { usePuzzleStore } from '../../stores/puzzle.store';
+import { useOpeningStore } from '../../stores/opening.store';
 import { useUiStore, type LobbyTab } from '../../stores/ui.store';
 
 interface ModeNavProps {
@@ -16,12 +17,16 @@ export const ModeNav: React.FC<ModeNavProps> = ({ compact = false }) => {
   const gameId = useGameStore((s) => s.gameId);
   const status = useGameStore((s) => s.status);
   const moveCount = useGameStore((s) => s.moveCount);
-  const returnToLobby = useGameStore((s) => s.returnToLobby);
 
   const isPuzzleOpen = usePuzzleStore((s) => s.isOpen);
   const solvedIds = usePuzzleStore((s) => s.solvedIds);
   const openPuzzleMode = usePuzzleStore((s) => s.openPuzzleMode);
   const closePuzzleMode = usePuzzleStore((s) => s.closePuzzleMode);
+
+  const isOpeningOpen = useOpeningStore((s) => s.isOpen);
+  const masteredOpeningIds = useOpeningStore((s) => s.masteredIds);
+  const openOpeningStudy = useOpeningStore((s) => s.openOpeningStudy);
+  const closeOpeningStudy = useOpeningStore((s) => s.closeOpeningStudy);
 
   const lobbyTab = useUiStore((s) => s.lobbyTab);
   const setLobbyTab = useUiStore((s) => s.setLobbyTab);
@@ -30,36 +35,42 @@ export const ModeNav: React.FC<ModeNavProps> = ({ compact = false }) => {
 
   const activeMode: LobbyTab = isPuzzleOpen
     ? 'puzzles'
-    : gameId
-      ? 'levels'
-      : lobbyTab;
+    : isOpeningOpen
+      ? 'openings'
+      : gameId
+        ? 'levels'
+        : lobbyTab;
 
   const goLevels = () => {
     closeDialog();
     setLobbyTab('levels');
-    if (isPuzzleOpen) {
-      closePuzzleMode();
-    }
+    if (isPuzzleOpen) closePuzzleMode();
+    if (isOpeningOpen) closeOpeningStudy();
   };
 
   const goPuzzles = () => {
     closeDialog();
-    if (!gameId && !isPuzzleOpen) {
+    if (!gameId && !isPuzzleOpen && !isOpeningOpen) {
       setLobbyTab('puzzles');
       return;
     }
+    if (isOpeningOpen) closeOpeningStudy();
     openPuzzleMode();
   };
 
   const goOpenings = () => {
     closeDialog();
-    const switchAction = () => {
+    if (!gameId && !isPuzzleOpen && !isOpeningOpen) {
       setLobbyTab('openings');
+      return;
+    }
+
+    const switchAction = () => {
       if (isPuzzleOpen) closePuzzleMode();
-      if (gameId) returnToLobby();
+      openOpeningStudy();
     };
 
-    if (gameId && !isPuzzleOpen && status === 'playing' && moveCount > 0) {
+    if (gameId && !isPuzzleOpen && !isOpeningOpen && status === 'playing' && moveCount > 0) {
       showConfirm(t('confirm.lobby'), switchAction);
     } else {
       switchAction();
@@ -130,17 +141,15 @@ export const ModeNav: React.FC<ModeNavProps> = ({ compact = false }) => {
           譜
         </span>
         <span>{t('lobby.tabs.openings')}</span>
-        {!compact && (
-          <span
-            className={`hidden sm:inline-block px-1.5 py-0.2 rounded-full text-[10px] font-mono leading-tight ${
-              activeMode === 'openings'
-                ? 'bg-ink/20 text-ink font-bold'
-                : 'bg-ink-elevated text-ivory-subtle border border-ink-border'
-            }`}
-          >
-            {XIANGQI_OPENINGS.length}
-          </span>
-        )}
+        <span
+          className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono leading-tight ${
+            activeMode === 'openings'
+              ? 'bg-ink/20 text-ink font-bold'
+              : 'bg-brass/15 text-brass-light border border-brass/30'
+          }`}
+        >
+          {masteredOpeningIds.length}/{XIANGQI_OPENINGS.length}
+        </span>
       </button>
     </nav>
   );

@@ -92,7 +92,7 @@ interface GameStoreState {
   hasSavedGame: boolean;
   justBeatNewLevel: boolean;
 
-  startNewGame: (difficulty: Difficulty, playerColor: Color, openingId?: string) => void;
+  startNewGame: (difficulty: Difficulty, playerColor: Color, openingId?: string, maxPlies?: number) => void;
   resumeSavedGame: () => void;
   makePlayerMove: (uci: string) => boolean;
   requestHint: () => Promise<{ from: [number, number]; to: [number, number]; uci: string } | null>;
@@ -338,7 +338,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   hasSavedGame: Boolean(loadSavedGame()),
   justBeatNewLevel: false,
 
-  startNewGame: (difficulty, playerColor, openingId) => {
+  startNewGame: (difficulty, playerColor, openingId, maxPlies) => {
     engineClient.resetWorker();
     useUiStore.getState().clearAllHighlights();
     useAnalysisStore.getState().clear();
@@ -348,7 +348,11 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     if (openingId) {
       const opening = getOpeningById(openingId);
       if (opening) {
-        for (const uci of opening.canonicalMoves) {
+        const line =
+          maxPlies !== undefined
+            ? opening.canonicalMoves.slice(0, maxPlies)
+            : opening.canonicalMoves;
+        for (const uci of line) {
           const fenBefore = activeManager.getFen();
           const res = activeManager.makeMove(uci);
           if (!res.success || !res.fen) break;

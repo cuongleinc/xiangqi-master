@@ -27,11 +27,18 @@ describe('Tactical Puzzles (XIANGQI_PUZZLES)', () => {
   });
 });
 
-describe('Opening Encyclopedia & Live Detector (XIANGQI_OPENINGS)', () => {
-  it('verifies all 14 openings have legal canonicalMoves and matchSequences from STARTING_FEN', () => {
-    expect(XIANGQI_OPENINGS.length).toBe(14);
+describe('Opening Manuals & Live Detector (XIANGQI_OPENINGS)', () => {
+  it('verifies all 12 opening manuals have legal 14-ply games, matching notes, and legal matchSequences', () => {
+    expect(XIANGQI_OPENINGS.length).toBe(12);
 
     for (const op of XIANGQI_OPENINGS) {
+      expect(op.canonicalMoves.length).toBe(14);
+      expect(op.moveNotes.vi.length).toBe(op.canonicalMoves.length);
+      expect(op.moveNotes.en.length).toBe(op.canonicalMoves.length);
+      expect(op.moveNotes.zh.length).toBe(op.canonicalMoves.length);
+      expect(op.classicSource.vi.length).toBeGreaterThan(3);
+      expect(op.keyLesson.vi.length).toBeGreaterThan(5);
+
       for (const seq of [op.canonicalMoves, ...op.matchSequences]) {
         const gm = new GameManager(STARTING_FEN);
         for (const uci of seq) {
@@ -42,19 +49,20 @@ describe('Opening Encyclopedia & Live Detector (XIANGQI_OPENINGS)', () => {
     }
   });
 
-  it('detects the most specific opening including left/right mirrors', () => {
+  it('detects the most specific opening including 1-ply families and mirrors', () => {
     expect(detectOpening([])).toBeNull();
-    expect(detectOpening(['h2e2'])?.id).toBe('central-cannon');
-    expect(detectOpening(['b2e2'])?.id).toBe('central-cannon');
+    expect(detectOpening(['h2e2'])?.id).toBe('central-cannon-screen-horses');
+    expect(detectOpening(['b2e2'])?.id).toBe('central-cannon-screen-horses');
+    expect(detectOpening(['c3c4'])?.id).toBe('pawn-vs-cannon');
     expect(detectOpening(['h2e2', 'h7e7'])?.id).toBe('same-direction-cannons');
     expect(detectOpening(['h2e2', 'h9g7', 'h0g2', 'b9c7'])?.id).toBe(
       'central-cannon-screen-horses',
     );
     expect(
-      detectOpening(['h2e2', 'h9g7', 'h0g2', 'i9h9', 'i0h0', 'c6c5', 'h0h6', 'b9c7'])?.id,
+      detectOpening(['h2e2', 'h9g7', 'h0g2', 'i9h9', 'i0h0', 'g6g5', 'h0h6'])?.id,
     ).toBe('central-cannon-crossed-chariot');
     expect(detectOpening(['c3c4', 'h7e7'])?.id).toBe('pawn-vs-cannon');
-    expect(detectOpening(['c0e2'])?.id).toBe('elephant-opening');
+    expect(detectOpening(['g0e2'])?.id).toBe('elephant-opening');
   });
 });
 
