@@ -18,7 +18,6 @@ import { XIANGQI_OPENINGS, type OpeningCategory } from '../../data/openings';
 import { XIANGQI_ENDGAMES, type EndgameDifficulty } from '../../data/endgames';
 import { LanguageSwitcher } from '../layout/LanguageSwitcher';
 import { MusicToggle } from '../layout/MusicToggle';
-import { ModeNav } from '../layout/ModeNav';
 
 interface NewGameDialogProps {
   isInitial?: boolean;
@@ -239,7 +238,7 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
   // ═══════════════════════════════════════════════════════════════════
   return (
     <div className="atelier-bg min-h-[100dvh] flex flex-col">
-      {/* Unified Header with Always-Visible Mode Switcher */}
+      {/* Top Header (mode switching happens via the 5 illustrated cards below) */}
       <header className="w-full border-b border-ink-border/80 bg-ink-elevated/90 backdrop-blur-md sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -254,10 +253,6 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
                 {t('header.subtitle')}
               </span>
             </div>
-          </div>
-
-          <div className="hidden md:flex items-center justify-center">
-            <ModeNav />
           </div>
 
           <div className="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
@@ -663,17 +658,17 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
         {lobbyTab === 'levels' && (
           <section className="space-y-4 animate-fade-up stagger-2">
             {/* Unified Match Launch Bar */}
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-ink-elevated/95 border border-brass/35 shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-ink-elevated/95 border border-brass/35 shadow-lg overflow-hidden flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               {/* Side Selector */}
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-ivory-subtle mr-1">
+              <div className="flex flex-wrap items-center gap-2.5 flex-shrink-0">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-ivory-subtle mr-1 whitespace-nowrap">
                   {t('lobby.sideSection')}:
                 </span>
                 <div className="inline-flex p-1 rounded-xl bg-ink-card border border-ink-border gap-1">
                   <button
                     type="button"
                     onClick={() => setPlayerColor(Color.RED)}
-                    className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                    className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
                       playerColor === Color.RED
                         ? 'bg-cinnabar/25 border border-cinnabar text-ivory shadow-sm'
                         : 'text-ivory-muted hover:text-ivory border border-transparent'
@@ -687,7 +682,7 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
                   <button
                     type="button"
                     onClick={() => setPlayerColor(Color.BLACK)}
-                    className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                    className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
                       playerColor === Color.BLACK
                         ? 'bg-brass/20 border border-brass text-ivory shadow-sm'
                         : 'text-ivory-muted hover:text-ivory border border-transparent'
@@ -702,21 +697,30 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
               </div>
 
               {/* Premium Status + Primary CTA */}
-              <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 lg:ml-auto">
+              <div className="min-w-0 lg:flex-1 flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2.5">
                 {isSelectedPremium && (
-                  <div className="px-3 py-1.5 rounded-xl bg-brass/10 border border-brass/35 text-[11px] text-ivory-muted flex items-center gap-2">
-                    <span className="font-bold text-brass-light">{t('premium.badge')}</span>
-                    <span className="truncate">
+                  <div
+                    title={
+                      pikafishStatus.cached || pikafishStatus.phase === 'ready'
+                        ? t('premium.cachedReady')
+                        : t('premium.firstLoadHint')
+                    }
+                    className="min-w-0 max-w-full px-2.5 py-1.5 rounded-xl bg-brass/10 border border-brass/35 text-[11px] text-ivory-muted flex items-center gap-1.5"
+                  >
+                    <span className="font-bold text-brass-light whitespace-nowrap flex-shrink-0">
+                      {t('premium.badge')}
+                    </span>
+                    <span className="truncate min-w-0">
                       {pikafishStatus.cached || pikafishStatus.phase === 'ready'
-                        ? `✓ ${t('premium.cachedReady')}`
-                        : t('premium.firstLoadHint')}
+                        ? `✓ ${t('premium.cachedShort')}`
+                        : t('premium.firstLoadShort')}
                     </span>
                   </div>
                 )}
 
                 <button
                   onClick={handleStart}
-                  className={`py-2.5 px-5 rounded-xl font-semibold text-sm tracking-wide border shadow-lg transition-all flex items-center justify-center gap-3 flex-shrink-0 ${
+                  className={`py-2.5 px-4 sm:px-5 rounded-xl font-semibold text-xs sm:text-sm tracking-wide border shadow-lg transition-all flex items-center justify-center gap-2.5 whitespace-nowrap flex-shrink-0 ${
                     isSelectedPremium
                       ? 'bg-gradient-to-r from-[#8E241E] via-[#B4342D] to-[#9E7B3B] hover:brightness-110 text-ivory border-brass-light/70'
                       : 'bg-gradient-to-r from-cinnabar-deep via-cinnabar to-cinnabar-deep hover:from-cinnabar hover:to-cinnabar-bright text-ivory border-brass/45'

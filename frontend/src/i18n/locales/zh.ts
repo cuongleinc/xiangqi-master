@@ -57,6 +57,8 @@ const zh = {
     engineTitle: '高級引擎：Pikafish NNUE（WASM + Cloudflare R2）',
     cachedReady: '已快取 NNUE 權重（~50 MB）— 立即啟動',
     firstLoadHint: '首次從 Cloudflare R2 下載一次（~50 MB），並永久快取於瀏覽器',
+    cachedShort: 'NNUE 已快取・秒開',
+    firstLoadShort: '首次從 R2 下載 ~50 MB',
     downloading: '正在從 Cloudflare R2 下載 Pikafish NNUE（{{percent}}%）',
     initializing: '正在載入 Pikafish NNUE 引擎...',
     readyLabel: 'Pikafish NNUE · {{threads}} 執行緒',

@@ -57,6 +57,8 @@ const vi = {
     engineTitle: 'Engine cao cấp: Pikafish NNUE (WASM + Cloudflare R2)',
     cachedReady: 'Đã lưu mạng nơ-ron (~50 MB) trong cache — khởi động tức thì',
     firstLoadHint: 'Tải 1 lần (~50 MB) từ Cloudflare R2 và tự động lưu cache trên trình duyệt',
+    cachedShort: 'NNUE sẵn sàng (offline cache)',
+    firstLoadShort: 'Tải 1 lần (~50 MB) từ R2',
     downloading: 'Đang tải Pikafish NNUE từ Cloudflare R2 ({{percent}}%)',
     initializing: 'Đang nạp mạng nơ-ron Pikafish WASM...',
     readyLabel: 'Pikafish NNUE · {{threads}} luồng',

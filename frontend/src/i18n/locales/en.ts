@@ -57,6 +57,8 @@ const en = {
     engineTitle: 'Premium Engine: Pikafish NNUE (WASM + Cloudflare R2)',
     cachedReady: 'NNUE network (~50 MB) cached locally — instant startup',
     firstLoadHint: 'Downloads once (~50 MB) from Cloudflare R2 and caches in your browser',
+    cachedShort: 'NNUE cached · Instant',
+    firstLoadShort: '1st load ~50 MB via R2',
     downloading: 'Downloading Pikafish NNUE from Cloudflare R2 ({{percent}}%)',
     initializing: 'Initializing Pikafish NNUE WASM...',
     readyLabel: 'Pikafish NNUE · {{threads}} threads',
