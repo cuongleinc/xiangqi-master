@@ -293,45 +293,35 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-7 space-y-6">
-        {/* ─── Compact Hero Identity + Inline Stats Capsule ─── */}
-        <section className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 animate-fade-up">
-          <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-brass/10 border border-brass/30 text-[10.5px] font-semibold tracking-wider text-brass-light">
-              <span className="w-1.5 h-1.5 rounded-full bg-cinnabar-bright" />
-              {t('lobby.badge')}
-            </div>
-            <h1 className="font-display text-3xl sm:text-4xl font-bold text-ivory tracking-tight leading-none">
-              {t('lobby.title')}
-            </h1>
-            <p className="text-xs sm:text-sm text-ivory-muted max-w-2xl leading-relaxed">
-              {t('lobby.subtitle')}
-            </p>
-          </div>
+      <main className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+        {/* ─── Minimal Single-Row Editorial Hero Header ─── */}
+        <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 animate-fade-up">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ivory tracking-tight leading-none">
+            {t('lobby.title')}
+          </h1>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Compact Stats Capsule */}
-            <div className="inline-flex items-center gap-3 px-3.5 py-2 rounded-xl bg-ink-elevated/90 border border-ink-border text-xs">
-              <div className="flex items-baseline gap-1">
-                <span className="font-mono font-bold text-ivory">{stats.totalGames}</span>
-                <span className="text-ivory-subtle text-[11px]">{t('lobby.stats.games')}</span>
-              </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Compact Stats Pill (0 ván · 0% · 0/6) */}
+            <div
+              className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-ink-elevated/90 border border-ink-border text-xs"
+              title={`${t('lobby.stats.games')}: ${stats.totalGames} · ${t('lobby.stats.winRate')}: ${winRate}% · ${t('lobby.stats.cleared')}: ${levelsCleared}/6`}
+            >
+              <span className="font-mono font-bold text-ivory">
+                {stats.totalGames}{' '}
+                <span className="font-sans font-normal text-ivory-subtle text-[11px]">
+                  {t('lobby.stats.gamesShort')}
+                </span>
+              </span>
               <span className="text-ink-border">·</span>
-              <div className="flex items-baseline gap-1">
-                <span className="font-mono font-bold text-jade">{winRate}%</span>
-                <span className="text-ivory-subtle text-[11px]">{t('lobby.stats.winRate')}</span>
-              </div>
+              <span className="font-mono font-bold text-jade">{winRate}%</span>
               <span className="text-ink-border">·</span>
-              <div className="flex items-baseline gap-1">
-                <span className="font-mono font-bold text-brass-light">{levelsCleared}/6</span>
-                <span className="text-ivory-subtle text-[11px]">{t('lobby.stats.cleared')}</span>
-              </div>
+              <span className="font-mono font-bold text-brass-light">{levelsCleared}/6</span>
             </div>
 
             {hasSavedGame && (
               <button
                 onClick={resumeSavedGame}
-                className="px-3.5 py-2 rounded-xl bg-cinnabar/15 hover:bg-cinnabar/25 border border-cinnabar/55 text-ivory text-xs font-semibold transition-all shadow-sm"
+                className="px-3 py-1.5 rounded-full bg-cinnabar/15 hover:bg-cinnabar/25 border border-cinnabar/55 text-ivory text-xs font-semibold transition-all shadow-sm"
               >
                 ↺ {t('lobby.resumeGame')}
               </button>
@@ -339,247 +329,329 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
           </div>
         </section>
 
-        {/* ─── Prominent 5-Mode Feature Showcase (2 Play + 3 Academy) ─── */}
-        <section aria-label={t('nav.modesAria')} className="space-y-3 animate-fade-up stagger-1">
+        {/* ─── 5 Illustrated Mode Feature Cards (2 Play + 3 Academy) ─── */}
+        <section aria-label={t('nav.modesAria')} className="space-y-3.5 animate-fade-up stagger-1">
           {/* Row 1: Two Play Modes (AI + Local 2-Player) */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            {/* Play Card 1: Play vs AI */}
+            {/* Card 1: Play vs AI */}
             <button
               type="button"
               onClick={() => setLobbyTab('levels')}
-              className={`group relative overflow-hidden rounded-2xl p-4 sm:p-5 border text-left transition-all duration-200 flex flex-col justify-between gap-2.5 ${
+              className={`menu-art-card group relative overflow-hidden rounded-2xl h-[168px] sm:h-[192px] border text-left transition-all duration-300 ${
                 lobbyTab === 'levels'
-                  ? 'bg-gradient-to-br from-brass/18 via-ink-card to-ink-elevated border-brass-light shadow-xl ring-1 ring-brass/40'
-                  : 'bg-ink-elevated/85 border-ink-border hover:border-brass/45 hover:bg-ink-card/75'
+                  ? 'border-brass-light ring-1 ring-brass/50 shadow-[0_12px_36px_-10px_rgba(212,175,106,0.38)]'
+                  : 'border-ink-border/90 hover:border-brass/55'
               }`}
             >
-              {lobbyTab === 'levels' && (
-                <span className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-cinnabar-bright via-brass-light to-brass" />
-              )}
-              <span
+              <img
+                src="/images/menu/mode-ai.webp"
+                alt=""
                 aria-hidden="true"
-                className="pointer-events-none select-none font-brush text-7xl text-ivory/[0.045] group-hover:text-brass/[0.08] transition-colors absolute -bottom-2 right-3 leading-none"
-              >
-                將
-              </span>
+                className={`absolute inset-0 w-full h-full object-cover object-right transition-all duration-500 ease-out group-hover:scale-[1.04] ${
+                  lobbyTab === 'levels' ? 'opacity-95' : 'opacity-70 group-hover:opacity-95'
+                }`}
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0E0D0B]/95 via-[#0E0D0B]/70 to-[#0E0D0B]/15" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0E0D0B]/85 via-transparent to-[#0E0D0B]/20" />
+              {lobbyTab === 'levels' && (
+                <span className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[2px] bg-gradient-to-r from-cinnabar-bright via-brass-light to-brass" />
+              )}
 
-              <div className="relative z-10 space-y-2">
+              <div className="relative z-10 h-full p-4 sm:p-5 flex flex-col justify-between">
                 <div className="flex items-center justify-between gap-2">
                   <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold border ${
+                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-mono font-semibold backdrop-blur-sm border ${
                       lobbyTab === 'levels'
                         ? 'bg-brass/20 text-brass-light border-brass/50'
-                        : 'bg-ink-card text-ivory-muted border-ink-border'
+                        : 'bg-[#0E0D0B]/75 text-ivory-muted border-ink-border/80'
                     }`}
                   >
-                    {t('lobby.modeCards.levelsBadge')}
+                    {t('lobby.modeCards.levelsPill')}
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-brass/15 border border-brass/35 text-[9.5px] font-bold tracking-wider text-brass-light">
+                  <span className="px-2 py-0.5 rounded-full bg-[#0E0D0B]/75 backdrop-blur-sm border border-brass/40 text-[9.5px] font-bold tracking-wider text-brass-light">
                     {t('premium.badge')}
                   </span>
                 </div>
 
-                <h2 className="font-display text-xl sm:text-2xl font-bold text-ivory group-hover:text-brass-light transition-colors flex items-center gap-2">
-                  <span className="w-7 h-7 rounded-lg bg-cinnabar/20 border border-cinnabar/50 text-ivory font-brush text-base flex items-center justify-center flex-shrink-0">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span
+                    className={`w-10 h-10 rounded-xl font-brush text-xl flex items-center justify-center flex-shrink-0 border shadow-md transition-colors ${
+                      lobbyTab === 'levels'
+                        ? 'bg-cinnabar/30 border-cinnabar-bright/70 text-ivory'
+                        : 'bg-[#0E0D0B]/80 border-brass/35 text-ivory group-hover:border-brass/60'
+                    }`}
+                  >
                     將
                   </span>
-                  <span>{t('lobby.tabs.levels')}</span>
-                </h2>
-                <p className="text-xs text-ivory-muted leading-relaxed pr-6">
-                  {t('lobby.modeCards.levelsDesc')}
-                </p>
+                  <div className="min-w-0">
+                    <h2 className="font-display text-xl sm:text-2xl font-bold text-ivory group-hover:text-brass-light transition-colors leading-tight truncate">
+                      {t('lobby.tabs.levels')}
+                    </h2>
+                    <p className="text-[11px] sm:text-xs text-ivory-muted/95 truncate mt-0.5">
+                      {t('lobby.modeCards.levelsShort')}
+                    </p>
+                  </div>
+                </div>
               </div>
             </button>
 
-            {/* Play Card 2: Local 2-Player Pass-and-Play */}
+            {/* Card 2: Local 2-Player */}
             <button
               type="button"
               onClick={() => setLobbyTab('pvp')}
-              className={`group relative overflow-hidden rounded-2xl p-4 sm:p-5 border text-left transition-all duration-200 flex flex-col justify-between gap-2.5 ${
+              className={`menu-art-card group relative overflow-hidden rounded-2xl h-[168px] sm:h-[192px] border text-left transition-all duration-300 ${
                 lobbyTab === 'pvp'
-                  ? 'bg-gradient-to-br from-amber/18 via-ink-card to-ink-elevated border-brass-light shadow-xl ring-1 ring-brass/40'
-                  : 'bg-ink-elevated/85 border-ink-border hover:border-brass/45 hover:bg-ink-card/75'
+                  ? 'border-brass-light ring-1 ring-brass/50 shadow-[0_12px_36px_-10px_rgba(212,175,106,0.34)]'
+                  : 'border-ink-border/90 hover:border-brass/55'
               }`}
             >
-              {lobbyTab === 'pvp' && (
-                <span className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-brass-light via-jade to-brass" />
-              )}
-              <span
+              <img
+                src="/images/menu/mode-pvp.webp"
+                alt=""
                 aria-hidden="true"
-                className="pointer-events-none select-none font-brush text-7xl text-ivory/[0.045] group-hover:text-brass/[0.08] transition-colors absolute -bottom-2 right-3 leading-none"
-              >
-                友
-              </span>
+                className={`absolute inset-0 w-full h-full object-cover object-right transition-all duration-500 ease-out group-hover:scale-[1.04] ${
+                  lobbyTab === 'pvp' ? 'opacity-95' : 'opacity-70 group-hover:opacity-95'
+                }`}
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0E0D0B]/95 via-[#0E0D0B]/70 to-[#0E0D0B]/15" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0E0D0B]/85 via-transparent to-[#0E0D0B]/20" />
+              {lobbyTab === 'pvp' && (
+                <span className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[2px] bg-gradient-to-r from-brass-light via-jade to-brass" />
+              )}
 
-              <div className="relative z-10 space-y-2">
+              <div className="relative z-10 h-full p-4 sm:p-5 flex flex-col justify-between">
                 <div className="flex items-center justify-between gap-2">
                   <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold border ${
+                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold backdrop-blur-sm border ${
                       lobbyTab === 'pvp'
                         ? 'bg-brass/20 text-brass-light border-brass/50'
-                        : 'bg-ink-card text-ivory-muted border-ink-border'
+                        : 'bg-[#0E0D0B]/75 text-ivory-muted border-ink-border/80'
                     }`}
                   >
-                    {t('lobby.modeCards.pvpBadge')}
+                    {t('lobby.modeCards.pvpPill')}
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-jade/15 border border-jade/35 text-[9.5px] font-bold tracking-wider text-jade">
+                  <span className="px-2 py-0.5 rounded-full bg-[#0E0D0B]/75 backdrop-blur-sm border border-jade/45 text-[10px] font-mono font-bold text-jade">
                     180°
                   </span>
                 </div>
 
-                <h2 className="font-display text-xl sm:text-2xl font-bold text-ivory group-hover:text-brass-light transition-colors flex items-center gap-2">
-                  <span className="w-7 h-7 rounded-lg bg-brass/20 border border-brass/45 text-brass-light font-brush text-base flex items-center justify-center flex-shrink-0">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span
+                    className={`w-10 h-10 rounded-xl font-brush text-xl flex items-center justify-center flex-shrink-0 border shadow-md transition-colors ${
+                      lobbyTab === 'pvp'
+                        ? 'bg-brass/25 border-brass-light/70 text-brass-light'
+                        : 'bg-[#0E0D0B]/80 border-brass/35 text-brass-light group-hover:border-brass/60'
+                    }`}
+                  >
                     友
                   </span>
-                  <span>{t('lobby.tabs.pvp')}</span>
-                </h2>
-                <p className="text-xs text-ivory-muted leading-relaxed pr-6">
-                  {t('lobby.modeCards.pvpDesc')}
-                </p>
+                  <div className="min-w-0">
+                    <h2 className="font-display text-xl sm:text-2xl font-bold text-ivory group-hover:text-brass-light transition-colors leading-tight truncate">
+                      {t('lobby.tabs.pvp')}
+                    </h2>
+                    <p className="text-[11px] sm:text-xs text-ivory-muted/95 truncate mt-0.5">
+                      {t('lobby.modeCards.pvpShort')}
+                    </p>
+                  </div>
+                </div>
               </div>
             </button>
           </div>
 
-          {/* Row 2: Three Training Modes (Tactical Puzzles + Opening Manuals + Endgames vs Pikafish) */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-            {/* Training Card 1: Tactical Puzzles */}
+          {/* Row 2: Three Academy / Training Modes (Puzzles + Openings + Endgames) */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            {/* Card 3: Tactical Puzzles */}
             <button
               type="button"
               onClick={() => setLobbyTab('puzzles')}
-              className={`group relative overflow-hidden rounded-2xl p-4 border text-left transition-all duration-200 flex flex-col justify-between gap-2.5 ${
+              className={`menu-art-card group relative overflow-hidden rounded-2xl h-[138px] sm:h-[156px] border text-left transition-all duration-300 ${
                 lobbyTab === 'puzzles'
-                  ? 'bg-gradient-to-br from-jade/18 via-ink-card to-ink-elevated border-jade shadow-xl ring-1 ring-jade/35'
-                  : 'bg-ink-elevated/85 border-ink-border hover:border-jade/55 hover:bg-ink-card/75'
+                  ? 'border-jade ring-1 ring-jade/45 shadow-[0_10px_30px_-10px_rgba(78,159,118,0.35)]'
+                  : 'border-ink-border/90 hover:border-jade/55'
               }`}
             >
-              {lobbyTab === 'puzzles' && (
-                <span className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-jade via-brass-light to-jade" />
-              )}
-              <span
+              <img
+                src="/images/menu/mode-puzzles.webp"
+                alt=""
                 aria-hidden="true"
-                className="pointer-events-none select-none font-brush text-6xl text-ivory/[0.045] group-hover:text-jade/[0.1] transition-colors absolute -bottom-2 right-3 leading-none"
-              >
-                殺
-              </span>
+                className={`absolute inset-0 w-full h-full object-cover object-right transition-all duration-500 ease-out group-hover:scale-[1.04] ${
+                  lobbyTab === 'puzzles' ? 'opacity-95' : 'opacity-70 group-hover:opacity-95'
+                }`}
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0E0D0B]/95 via-[#0E0D0B]/70 to-[#0E0D0B]/15" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0E0D0B]/90 via-transparent to-[#0E0D0B]/20" />
+              {lobbyTab === 'puzzles' && (
+                <span className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[2px] bg-gradient-to-r from-jade via-brass-light to-jade" />
+              )}
 
-              <div className="relative z-10 space-y-1.5">
+              <div className="relative z-10 h-full p-4 flex flex-col justify-between">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-jade/15 text-jade border border-jade/40">
-                    {t('lobby.modeCards.puzzlesBadge', {
-                      solved: solvedPuzzleIds.length,
-                      total: XIANGQI_PUZZLES.length,
-                    })}
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-mono font-semibold bg-[#0E0D0B]/75 backdrop-blur-sm text-jade border border-jade/45">
+                    {solvedPuzzleIds.length}/{XIANGQI_PUZZLES.length}
                   </span>
-                  <span className="text-[11px] font-mono text-jade font-bold">
+                  <span className="px-2 py-0.5 rounded-full bg-[#0E0D0B]/75 backdrop-blur-sm border border-ink-border/70 text-[10.5px] font-mono font-bold text-jade">
                     {puzzleProgressPct}%
                   </span>
                 </div>
 
-                <h2 className="font-display text-lg sm:text-xl font-bold text-ivory group-hover:text-jade transition-colors flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-lg bg-jade/20 border border-jade/50 text-jade font-brush text-sm flex items-center justify-center flex-shrink-0">
+                <div className="flex items-center gap-2.5 min-w-0 pb-1">
+                  <span
+                    className={`w-9 h-9 rounded-xl font-brush text-lg flex items-center justify-center flex-shrink-0 border shadow-md transition-colors ${
+                      lobbyTab === 'puzzles'
+                        ? 'bg-jade/25 border-jade/70 text-jade'
+                        : 'bg-[#0E0D0B]/80 border-jade/35 text-jade'
+                    }`}
+                  >
                     殺
                   </span>
-                  <span>{t('lobby.tabs.puzzles')}</span>
-                </h2>
-                <p className="text-xs text-ivory-muted leading-relaxed pr-5">
-                  {t('lobby.modeCards.puzzlesDesc')}
-                </p>
+                  <div className="min-w-0">
+                    <h2 className="font-display text-lg sm:text-xl font-bold text-ivory group-hover:text-jade transition-colors leading-tight truncate">
+                      {t('lobby.tabs.puzzles')}
+                    </h2>
+                    <p className="text-[11px] text-ivory-muted/95 truncate mt-0.5">
+                      {t('lobby.modeCards.puzzlesShort')}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-1 bg-black/55">
+                <div
+                  className="h-full bg-jade transition-all duration-300"
+                  style={{ width: `${puzzleProgressPct}%` }}
+                />
               </div>
             </button>
 
-            {/* Training Card 2: Opening Manuals */}
+            {/* Card 4: Opening Manuals */}
             <button
               type="button"
               onClick={() => setLobbyTab('openings')}
-              className={`group relative overflow-hidden rounded-2xl p-4 border text-left transition-all duration-200 flex flex-col justify-between gap-2.5 ${
+              className={`menu-art-card group relative overflow-hidden rounded-2xl h-[138px] sm:h-[156px] border text-left transition-all duration-300 ${
                 lobbyTab === 'openings'
-                  ? 'bg-gradient-to-br from-cinnabar/20 via-ink-card to-ink-elevated border-brass-light shadow-xl ring-1 ring-brass/40'
-                  : 'bg-ink-elevated/85 border-ink-border hover:border-brass/45 hover:bg-ink-card/75'
+                  ? 'border-brass-light ring-1 ring-brass/45 shadow-[0_10px_30px_-10px_rgba(212,175,106,0.32)]'
+                  : 'border-ink-border/90 hover:border-brass/55'
               }`}
             >
-              {lobbyTab === 'openings' && (
-                <span className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-brass via-cinnabar-bright to-brass-light" />
-              )}
-              <span
+              <img
+                src="/images/menu/mode-openings.webp"
+                alt=""
                 aria-hidden="true"
-                className="pointer-events-none select-none font-brush text-6xl text-ivory/[0.045] group-hover:text-brass/[0.08] transition-colors absolute -bottom-2 right-3 leading-none"
-              >
-                譜
-              </span>
+                className={`absolute inset-0 w-full h-full object-cover object-right transition-all duration-500 ease-out group-hover:scale-[1.04] ${
+                  lobbyTab === 'openings' ? 'opacity-95' : 'opacity-70 group-hover:opacity-95'
+                }`}
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0E0D0B]/95 via-[#0E0D0B]/70 to-[#0E0D0B]/15" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0E0D0B]/90 via-transparent to-[#0E0D0B]/20" />
+              {lobbyTab === 'openings' && (
+                <span className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[2px] bg-gradient-to-r from-brass via-cinnabar-bright to-brass-light" />
+              )}
 
-              <div className="relative z-10 space-y-1.5">
+              <div className="relative z-10 h-full p-4 flex flex-col justify-between">
                 <div className="flex items-center justify-between gap-2">
                   <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold border ${
+                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-mono font-semibold backdrop-blur-sm border ${
                       lobbyTab === 'openings'
                         ? 'bg-brass/20 text-brass-light border-brass/50'
-                        : 'bg-ink-card text-ivory-muted border-ink-border'
+                        : 'bg-[#0E0D0B]/75 text-ivory-muted border-ink-border/80'
                     }`}
                   >
-                    {t('lobby.modeCards.openingsBadge', {
-                      mastered: masteredOpeningIds.length,
-                      total: XIANGQI_OPENINGS.length,
-                    })}
+                    {masteredOpeningIds.length}/{XIANGQI_OPENINGS.length}
                   </span>
-                  <span className="text-[11px] font-mono text-brass-light font-bold">
+                  <span className="px-2 py-0.5 rounded-full bg-[#0E0D0B]/75 backdrop-blur-sm border border-ink-border/70 text-[10.5px] font-mono font-bold text-brass-light">
                     {openingProgressPct}%
                   </span>
                 </div>
 
-                <h2 className="font-display text-lg sm:text-xl font-bold text-ivory group-hover:text-brass-light transition-colors flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-lg bg-brass/20 border border-brass/45 text-brass-light font-brush text-sm flex items-center justify-center flex-shrink-0">
+                <div className="flex items-center gap-2.5 min-w-0 pb-1">
+                  <span
+                    className={`w-9 h-9 rounded-xl font-brush text-lg flex items-center justify-center flex-shrink-0 border shadow-md transition-colors ${
+                      lobbyTab === 'openings'
+                        ? 'bg-brass/25 border-brass-light/70 text-brass-light'
+                        : 'bg-[#0E0D0B]/80 border-brass/35 text-brass-light'
+                    }`}
+                  >
                     譜
                   </span>
-                  <span>{t('lobby.tabs.openings')}</span>
-                </h2>
-                <p className="text-xs text-ivory-muted leading-relaxed pr-5">
-                  {t('lobby.modeCards.openingsDesc')}
-                </p>
+                  <div className="min-w-0">
+                    <h2 className="font-display text-lg sm:text-xl font-bold text-ivory group-hover:text-brass-light transition-colors leading-tight truncate">
+                      {t('lobby.tabs.openings')}
+                    </h2>
+                    <p className="text-[11px] text-ivory-muted/95 truncate mt-0.5">
+                      {t('lobby.modeCards.openingsShort')}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-1 bg-black/55">
+                <div
+                  className="h-full bg-brass-light transition-all duration-300"
+                  style={{ width: `${openingProgressPct}%` }}
+                />
               </div>
             </button>
 
-            {/* Training Card 3: Live Endgames vs Pikafish */}
+            {/* Card 5: Live Endgames vs Pikafish */}
             <button
               type="button"
               onClick={() => setLobbyTab('endgames')}
-              className={`group relative overflow-hidden rounded-2xl p-4 border text-left transition-all duration-200 flex flex-col justify-between gap-2.5 ${
+              className={`menu-art-card group relative overflow-hidden rounded-2xl h-[138px] sm:h-[156px] border text-left transition-all duration-300 ${
                 lobbyTab === 'endgames'
-                  ? 'bg-gradient-to-br from-cinnabar/22 via-ink-card to-ink-elevated border-cinnabar-bright shadow-xl ring-1 ring-cinnabar/45'
-                  : 'bg-ink-elevated/85 border-ink-border hover:border-cinnabar/55 hover:bg-ink-card/75'
+                  ? 'border-cinnabar-bright ring-1 ring-cinnabar/50 shadow-[0_10px_30px_-10px_rgba(224,82,72,0.38)]'
+                  : 'border-ink-border/90 hover:border-cinnabar/55'
               }`}
             >
-              {lobbyTab === 'endgames' && (
-                <span className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-cinnabar-bright via-brass-light to-cinnabar" />
-              )}
-              <span
+              <img
+                src="/images/menu/mode-endgames.webp"
+                alt=""
                 aria-hidden="true"
-                className="pointer-events-none select-none font-brush text-6xl text-ivory/[0.045] group-hover:text-cinnabar/[0.12] transition-colors absolute -bottom-2 right-3 leading-none"
-              >
-                殘
-              </span>
+                className={`absolute inset-0 w-full h-full object-cover object-right transition-all duration-500 ease-out group-hover:scale-[1.04] ${
+                  lobbyTab === 'endgames' ? 'opacity-95' : 'opacity-70 group-hover:opacity-95'
+                }`}
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0E0D0B]/95 via-[#0E0D0B]/70 to-[#0E0D0B]/15" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0E0D0B]/90 via-transparent to-[#0E0D0B]/20" />
+              {lobbyTab === 'endgames' && (
+                <span className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[2px] bg-gradient-to-r from-cinnabar-bright via-brass-light to-cinnabar" />
+              )}
 
-              <div className="relative z-10 space-y-1.5">
+              <div className="relative z-10 h-full p-4 flex flex-col justify-between">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-cinnabar/20 text-cinnabar-bright border border-cinnabar/45">
-                    {t('lobby.modeCards.endgamesBadge', {
-                      cleared: clearedEndgameIds.length,
-                      total: XIANGQI_ENDGAMES.length,
-                    })}
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-mono font-semibold bg-[#0E0D0B]/75 backdrop-blur-sm text-cinnabar-bright border border-cinnabar/45">
+                    {clearedEndgameIds.length}/{XIANGQI_ENDGAMES.length}
                   </span>
-                  <span className="text-[11px] font-mono text-brass-light font-bold">
+                  <span className="px-2 py-0.5 rounded-full bg-[#0E0D0B]/75 backdrop-blur-sm border border-ink-border/70 text-[10.5px] font-mono font-bold text-brass-light">
                     {endgameProgressPct}%
                   </span>
                 </div>
 
-                <h2 className="font-display text-lg sm:text-xl font-bold text-ivory group-hover:text-brass-light transition-colors flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-lg bg-cinnabar/25 border border-cinnabar/55 text-ivory font-brush text-sm flex items-center justify-center flex-shrink-0">
+                <div className="flex items-center gap-2.5 min-w-0 pb-1">
+                  <span
+                    className={`w-9 h-9 rounded-xl font-brush text-lg flex items-center justify-center flex-shrink-0 border shadow-md transition-colors ${
+                      lobbyTab === 'endgames'
+                        ? 'bg-cinnabar/30 border-cinnabar-bright/70 text-ivory'
+                        : 'bg-[#0E0D0B]/80 border-cinnabar/40 text-ivory'
+                    }`}
+                  >
                     殘
                   </span>
-                  <span>{t('lobby.tabs.endgames')}</span>
-                </h2>
-                <p className="text-xs text-ivory-muted leading-relaxed pr-5">
-                  {t('lobby.modeCards.endgamesDesc')}
-                </p>
+                  <div className="min-w-0">
+                    <h2 className="font-display text-lg sm:text-xl font-bold text-ivory group-hover:text-brass-light transition-colors leading-tight truncate">
+                      {t('lobby.tabs.endgames')}
+                    </h2>
+                    <p className="text-[11px] text-ivory-muted/95 truncate mt-0.5">
+                      {t('lobby.modeCards.endgamesShort')}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-1 bg-black/55">
+                <div
+                  className="h-full bg-cinnabar-bright transition-all duration-300"
+                  style={{ width: `${endgameProgressPct}%` }}
+                />
               </div>
             </button>
           </div>
@@ -660,7 +732,7 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
               </div>
             </div>
 
-            {/* 6-Level Grid (3x2 on desktop) */}
+            {/* 6-Level Grid (3x2 Scannable Tiles, Hover Tooltip for Details) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {AI_LEVELS.map((lvl) => {
                 const cfg = AI_LEVEL_CONFIG[lvl];
@@ -674,7 +746,8 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
                   <button
                     key={lvl}
                     onClick={() => setDifficulty(lvl)}
-                    className={`group p-4 rounded-xl border text-left transition-all duration-150 flex flex-col justify-between gap-2.5 ${
+                    title={t(`levels.${lvl}.desc`)}
+                    className={`group p-3.5 sm:p-4 rounded-xl border text-left transition-all duration-150 flex flex-col justify-between gap-2.5 ${
                       active
                         ? isPrem
                           ? 'bg-gradient-to-br from-brass/20 via-ink-card to-ink-card border-brass-light shadow-lg ring-1 ring-brass-light/45'
@@ -684,7 +757,7 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
                           : 'bg-ink-elevated/85 border-ink-border hover:border-brass/40 hover:bg-ink-card/70'
                     }`}
                   >
-                    <div>
+                    <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span
@@ -698,32 +771,37 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
                           >
                             LV.{cfg.level}
                           </span>
-                          <span className="font-serif text-sm text-ivory-muted">
+                          <span className="font-brush text-base text-ivory-muted">
                             {t(`levels.${lvl}.chinese`)}
                           </span>
                           {isPrem && (
                             <span className="px-1.5 py-0.5 rounded bg-brass/20 border border-brass/50 text-[9px] font-bold tracking-wider text-brass-light">
-                              {t('premium.badge')}
+                              ✦ Pikafish
                             </span>
                           )}
                         </div>
 
                         <div className="flex items-center gap-1.5 flex-shrink-0">
                           {cleared && (
-                            <span className="px-1.5 py-0.5 rounded bg-jade/15 border border-jade/40 text-jade text-[10px] font-semibold">
-                              ✓ {t('lobby.stats.beaten')}
+                            <span
+                              className="px-1.5 py-0.5 rounded bg-jade/15 border border-jade/40 text-jade text-[10px] font-bold"
+                              title={t('lobby.stats.beaten')}
+                            >
+                              ✓
                             </span>
                           )}
-                          <span className="font-mono text-xs text-ivory-subtle">
+                          <span className="px-2 py-0.5 rounded-md bg-ink-card/90 border border-ink-border font-mono text-[11px] font-semibold text-ivory-muted">
                             {cfg.elo}
                           </span>
                         </div>
                       </div>
 
-                      <div className="text-base font-bold text-ivory mt-2 group-hover:text-brass-light transition-colors flex items-center justify-between gap-2">
-                        <span>{t(`levels.${lvl}.name`)}</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-base font-bold text-ivory group-hover:text-brass-light transition-colors truncate">
+                          {t(`levels.${lvl}.name`)}
+                        </span>
                         <span
-                          className={`text-[10px] font-medium px-1.5 py-0.5 rounded ${
+                          className={`text-[10px] font-medium px-1.5 py-0.5 rounded flex-shrink-0 ${
                             isPrem
                               ? 'bg-cinnabar/20 text-brass-light border border-brass/30'
                               : 'text-ivory-subtle'
@@ -732,12 +810,9 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
                           {isPrem ? t('premium.engineShort') : t('premium.standardShort')}
                         </span>
                       </div>
-                      <p className="text-xs text-ivory-muted leading-relaxed mt-1">
-                        {t(`levels.${lvl}.desc`)}
-                      </p>
                     </div>
 
-                    <div className="pt-2 border-t border-ink-border/60 flex items-center justify-between text-[11px] text-ivory-subtle">
+                    <div className="pt-2 border-t border-ink-border/60 flex items-center justify-between text-[11px] font-mono text-ivory-subtle">
                       <span>
                         {totalLvlGames > 0
                           ? t('lobby.stats.record', {
@@ -748,9 +823,7 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
                           : '0W · 0D · 0L'}
                       </span>
                       {lvlStats?.bestAccuracy !== null && lvlStats?.bestAccuracy !== undefined && (
-                        <span className="font-mono text-brass-dim">
-                          {lvlStats.bestAccuracy}%
-                        </span>
+                        <span className="text-brass-dim">{lvlStats.bestAccuracy}%</span>
                       )}
                     </div>
                   </button>
@@ -761,130 +834,15 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
         )}
 
         {/* ═══════════════════════════════════════════════ */}
-        {/* WORKSPACE 5: LIVE ENDGAMES VS PIKAFISH (10)     */}
-        {/* ═══════════════════════════════════════════════ */}
-        {lobbyTab === 'endgames' && (
-          <section className="space-y-4 animate-fade-up stagger-2">
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-ink-elevated/95 border border-cinnabar/40 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {(['all', 'basic', 'intermediate', 'advanced'] as const).map((f) => (
-                  <button
-                    key={f}
-                    type="button"
-                    onClick={() => setEndgameFilter(f)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
-                      endgameFilter === f
-                        ? 'bg-cinnabar/25 text-ivory border-cinnabar-bright/60'
-                        : 'bg-ink-card text-ivory-muted border-ink-border hover:text-ivory'
-                    }`}
-                  >
-                    {t(`puzzles.filter.${f}`)}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex items-center gap-3">
-                <div className="hidden sm:flex items-center gap-2 text-xs text-ivory-muted">
-                  <div className="w-24 h-1.5 rounded-full bg-ink-card border border-ink-border overflow-hidden">
-                    <div
-                      className="h-full bg-cinnabar-bright transition-all duration-300"
-                      style={{ width: `${endgameProgressPct}%` }}
-                    />
-                  </div>
-                  <span className="font-mono text-brass-light font-semibold">
-                    {clearedEndgameIds.length}/{XIANGQI_ENDGAMES.length}
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => openEndgameMode()}
-                  className="py-2 px-4 rounded-xl bg-gradient-to-r from-[#8E241E] to-[#9E7B3B] hover:brightness-110 text-ivory text-xs sm:text-sm font-bold border border-brass-light/60 shadow-lg transition-all flex items-center gap-2"
-                >
-                  <span>✦ {t('endgames.startNextBtn')}</span>
-                  <span>→</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {filteredEndgames.map((e) => {
-                const idx = XIANGQI_ENDGAMES.findIndex((x) => x.id === e.id) + 1;
-                const cleared = clearedEndgameIds.includes(e.id);
-                const diffCls =
-                  e.difficulty === 'basic'
-                    ? 'bg-jade/15 text-jade border-jade/40'
-                    : e.difficulty === 'intermediate'
-                      ? 'bg-amber/15 text-amber border-amber/40'
-                      : 'bg-cinnabar/20 text-cinnabar-bright border-cinnabar/45';
-                return (
-                  <button
-                    key={e.id}
-                    type="button"
-                    onClick={() => openEndgameMode(e.id)}
-                    className={`group p-4 rounded-xl border text-left transition-all hover:border-brass/60 flex flex-col justify-between gap-2.5 ${
-                      cleared
-                        ? 'bg-ink-card/90 border-jade/45'
-                        : 'bg-ink-elevated/90 border-ink-border hover:bg-ink-card/75'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
-                          <span className="w-6 h-6 rounded-md bg-ink-card border border-ink-border text-[11px] font-mono font-bold text-brass-light flex items-center justify-center">
-                            {idx}
-                          </span>
-                          <span className={`px-2 py-0.5 rounded border text-[10px] font-semibold ${diffCls}`}>
-                            {t(`puzzles.difficulty.${e.difficulty}`)} · {e.targetMoves}
-                          </span>
-                          {cleared && (
-                            <span className="px-1.5 py-0.5 rounded bg-jade/15 border border-jade/40 text-[10px] font-bold text-jade">
-                              ✓
-                            </span>
-                          )}
-                        </div>
-                        <span className="font-brush text-base text-brass-light">
-                          {e.chineseName}
-                        </span>
-                      </div>
-
-                      <div className="text-sm font-bold text-ivory mt-2.5 group-hover:text-brass-light transition-colors">
-                        {e.title[loc]}
-                      </div>
-                      <div className="text-[11px] text-brass-dim mt-0.5">
-                        {e.technique[loc]}
-                      </div>
-                      <p className="text-xs text-ivory-muted mt-1.5 line-clamp-2 leading-relaxed">
-                        {e.description[loc]}
-                      </p>
-                    </div>
-
-                    <div className="text-[11px] text-brass-light font-semibold pt-2 border-t border-ink-border/60 flex items-center justify-between">
-                      <span>⚔️ {t('endgames.cardPlayBtn')}</span>
-                      <span>→</span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        {/* ═══════════════════════════════════════════════ */}
-        {/* WORKSPACE 2: LOCAL 2-PLAYER SETUP STUDIO        */}
+        {/* WORKSPACE 2: LOCAL 2-PLAYER SETUP DECK          */}
         {/* ═══════════════════════════════════════════════ */}
         {lobbyTab === 'pvp' && (
           <section className="space-y-4 animate-fade-up stagger-2">
-            <div className="p-4 sm:p-6 rounded-2xl bg-ink-elevated/95 border border-brass/35 shadow-xl space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-ink-border/80">
-                <div>
-                  <h2 className="font-display text-xl font-bold text-brass-light">
-                    {t('pvp.setupTitle')}
-                  </h2>
-                  <p className="text-xs text-ivory-muted mt-0.5">
-                    {t('pvp.setupDesc')}
-                  </p>
-                </div>
+            <div className="p-4 sm:p-5 rounded-2xl bg-ink-elevated/95 border border-brass/35 shadow-xl space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-ink-border/80">
+                <h2 className="font-display text-xl font-bold text-brass-light">
+                  {t('lobby.tabs.pvp')}
+                </h2>
                 <button
                   type="button"
                   onClick={() => startLocalPvp()}
@@ -894,31 +852,31 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Time Control Presets */}
-                <div className="p-3.5 rounded-xl bg-ink-card border border-ink-border space-y-2.5">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-ivory-muted">
-                    ⏱ {t('pvp.clockLabel')}
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {TIME_CONTROL_PRESETS.map((preset) => (
-                      <button
-                        key={preset}
-                        type="button"
-                        onClick={() => setPvpSetupConfig({ timePreset: preset })}
-                        className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all ${
-                          pvpTimePreset === preset
-                            ? 'bg-brass text-ink border-brass-light font-bold shadow-sm'
-                            : 'bg-ink-elevated text-ivory-muted border-ink-border hover:text-ivory'
-                        }`}
-                      >
-                        {t(`pvp.presets.${preset}`)}
-                      </button>
-                    ))}
-                  </div>
+              {/* Clock Preset Chips */}
+              <div className="p-3.5 rounded-xl bg-ink-card border border-ink-border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <span className="text-xs font-semibold uppercase tracking-wider text-ivory-muted flex-shrink-0">
+                  ⏱ {t('pvp.clockLabel')}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {TIME_CONTROL_PRESETS.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setPvpSetupConfig({ timePreset: preset })}
+                      className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all ${
+                        pvpTimePreset === preset
+                          ? 'bg-brass text-ink border-brass-light font-bold shadow-sm'
+                          : 'bg-ink-elevated text-ivory-muted border-ink-border hover:text-ivory'
+                      }`}
+                    >
+                      {t(`pvp.presets.${preset}`)}
+                    </button>
+                  ))}
                 </div>
+              </div>
 
-                {/* Tabletop 180 Rotation Toggle */}
+              {/* 2 Compact Toggle Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() =>
@@ -930,14 +888,14 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
                       : 'bg-ink-card border-ink-border hover:border-brass/40'
                   }`}
                 >
-                  <div className="space-y-1">
+                  <div className="min-w-0">
                     <div className="text-xs font-bold text-ivory flex items-center gap-1.5">
                       <span>🔄</span>
-                      <span>{t('pvp.tabletopTitle')}</span>
+                      <span className="truncate">{t('pvp.tabletopTitle')}</span>
                     </div>
-                    <p className="text-[11px] text-ivory-muted leading-relaxed">
-                      {t('pvp.tabletopDesc')}
-                    </p>
+                    <div className="text-[11px] text-ivory-muted truncate mt-0.5">
+                      {t('pvp.tabletopShort')}
+                    </div>
                   </div>
                   <span
                     className={`px-2.5 py-1 rounded-full text-[11px] font-bold flex-shrink-0 ${
@@ -949,39 +907,38 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
                     {pvpTabletopRotate ? t('common.on') : t('common.off')}
                   </span>
                 </button>
-              </div>
 
-              {/* Live Pikafish Coach Toggle */}
-              <button
-                type="button"
-                onClick={() =>
-                  setPvpSetupConfig({ pikafishCoach: !pvpPikafishCoach })
-                }
-                className={`w-full p-3.5 rounded-xl border text-left transition-all flex items-center justify-between gap-3 ${
-                  pvpPikafishCoach
-                    ? 'bg-gradient-to-r from-[#8E241E]/20 via-ink-card to-ink-card border-brass-light/60'
-                    : 'bg-ink-card border-ink-border hover:border-brass/40'
-                }`}
-              >
-                <div className="space-y-1">
-                  <div className="text-xs font-bold text-brass-light flex items-center gap-1.5">
-                    <span>✦</span>
-                    <span>{t('pvp.coachSetupTitle')}</span>
-                  </div>
-                  <p className="text-[11px] text-ivory-muted leading-relaxed">
-                    {t('pvp.coachSetupDesc')}
-                  </p>
-                </div>
-                <span
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold flex-shrink-0 ${
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPvpSetupConfig({ pikafishCoach: !pvpPikafishCoach })
+                  }
+                  className={`p-3.5 rounded-xl border text-left transition-all flex items-center justify-between gap-3 ${
                     pvpPikafishCoach
-                      ? 'bg-brass text-ink'
-                      : 'bg-ink-elevated text-ivory-subtle border border-ink-border'
+                      ? 'bg-gradient-to-r from-[#8E241E]/20 via-ink-card to-ink-card border-brass-light/60'
+                      : 'bg-ink-card border-ink-border hover:border-brass/40'
                   }`}
                 >
-                  {pvpPikafishCoach ? t('common.on') : t('common.off')}
-                </span>
-              </button>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-brass-light flex items-center gap-1.5">
+                      <span>✦</span>
+                      <span className="truncate">{t('pvp.coachShortTitle')}</span>
+                    </div>
+                    <div className="text-[11px] text-ivory-muted truncate mt-0.5">
+                      {t('pvp.coachSetupShort')}
+                    </div>
+                  </div>
+                  <span
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold flex-shrink-0 ${
+                      pvpPikafishCoach
+                        ? 'bg-brass text-ink'
+                        : 'bg-ink-elevated text-ivory-subtle border border-ink-border'
+                    }`}
+                  >
+                    {pvpPikafishCoach ? t('common.on') : t('common.off')}
+                  </span>
+                </button>
+              </div>
 
               {/* Optional Player Names */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1018,7 +975,7 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
         )}
 
         {/* ═══════════════════════════════════════════════ */}
-        {/* WORKSPACE 2: TACTICAL PUZZLES (12 MATES)        */}
+        {/* WORKSPACE 3: TACTICAL PUZZLES (12 MATES)        */}
         {/* ═══════════════════════════════════════════════ */}
         {lobbyTab === 'puzzles' && (
           <section className="space-y-4 animate-fade-up stagger-2">
@@ -1076,110 +1033,9 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
                   <button
                     key={p.id}
                     onClick={() => openPuzzleMode(p.id)}
-                    className={`group p-4 rounded-xl border text-left transition-all hover:border-brass/60 flex flex-col justify-between gap-2.5 ${
+                    title={p.description[loc]}
+                    className={`group p-3.5 rounded-xl border text-left transition-all hover:border-brass/60 flex flex-col justify-between gap-2.5 ${
                       solved
-                        ? 'bg-ink-card/90 border-jade/45'
-                        : 'bg-ink-elevated/90 border-ink-border hover:bg-ink-card/75'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="w-6 h-6 rounded-md bg-ink-card border border-ink-border text-[11px] font-mono font-bold text-brass-light flex items-center justify-center">
-                            {idx}
-                          </span>
-                          <span className={`px-2 py-0.5 rounded border text-[10px] font-semibold ${diffCls}`}>
-                            {t(`puzzles.difficulty.${p.difficulty}`)} · {p.movesToMate}
-                          </span>
-                        </div>
-                        {solved && (
-                          <span className="px-2 py-0.5 rounded bg-jade/15 border border-jade/40 text-[10.5px] font-bold text-jade">
-                            ✓ {t('puzzles.solvedBadge')}
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-sm font-bold text-ivory mt-2.5 group-hover:text-brass-light transition-colors">
-                        {p.title[loc]}
-                      </div>
-                      <p className="text-xs text-ivory-muted mt-1 line-clamp-2 leading-relaxed">
-                        {p.description[loc]}
-                      </p>
-                    </div>
-                    <div className="text-[11px] text-brass-light font-medium pt-2 border-t border-ink-border/60 flex items-center justify-between">
-                      <span className="truncate">{p.motif[loc]}</span>
-                      <span>→</span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        {/* ═══════════════════════════════════════════════ */}
-        {/* WORKSPACE 5: LIVE ENDGAMES VS PIKAFISH (10)     */}
-        {/* ═══════════════════════════════════════════════ */}
-        {lobbyTab === 'endgames' && (
-          <section className="space-y-4 animate-fade-up stagger-2">
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-ink-elevated/95 border border-cinnabar/40 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {(['all', 'basic', 'intermediate', 'advanced'] as const).map((f) => (
-                  <button
-                    key={f}
-                    type="button"
-                    onClick={() => setEndgameFilter(f)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
-                      endgameFilter === f
-                        ? 'bg-cinnabar/25 text-ivory border-cinnabar-bright/60'
-                        : 'bg-ink-card text-ivory-muted border-ink-border hover:text-ivory'
-                    }`}
-                  >
-                    {t(`puzzles.filter.${f}`)}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex items-center gap-3">
-                <div className="hidden sm:flex items-center gap-2 text-xs text-ivory-muted">
-                  <div className="w-24 h-1.5 rounded-full bg-ink-card border border-ink-border overflow-hidden">
-                    <div
-                      className="h-full bg-cinnabar-bright transition-all duration-300"
-                      style={{ width: `${endgameProgressPct}%` }}
-                    />
-                  </div>
-                  <span className="font-mono text-brass-light font-semibold">
-                    {clearedEndgameIds.length}/{XIANGQI_ENDGAMES.length}
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => openEndgameMode()}
-                  className="py-2 px-4 rounded-xl bg-gradient-to-r from-[#8E241E] to-[#9E7B3B] hover:brightness-110 text-ivory text-xs sm:text-sm font-bold border border-brass-light/60 shadow-lg transition-all flex items-center gap-2"
-                >
-                  <span>✦ {t('endgames.startNextBtn')}</span>
-                  <span>→</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {filteredEndgames.map((e) => {
-                const idx = XIANGQI_ENDGAMES.findIndex((x) => x.id === e.id) + 1;
-                const cleared = clearedEndgameIds.includes(e.id);
-                const diffCls =
-                  e.difficulty === 'basic'
-                    ? 'bg-jade/15 text-jade border-jade/40'
-                    : e.difficulty === 'intermediate'
-                      ? 'bg-amber/15 text-amber border-amber/40'
-                      : 'bg-cinnabar/20 text-cinnabar-bright border-cinnabar/45';
-                return (
-                  <button
-                    key={e.id}
-                    type="button"
-                    onClick={() => openEndgameMode(e.id)}
-                    className={`group p-4 rounded-xl border text-left transition-all hover:border-brass/60 flex flex-col justify-between gap-2.5 ${
-                      cleared
                         ? 'bg-ink-card/90 border-jade/45'
                         : 'bg-ink-elevated/90 border-ink-border hover:bg-ink-card/75'
                     }`}
@@ -1188,36 +1044,25 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5">
                           <span className="w-6 h-6 rounded-md bg-ink-card border border-ink-border text-[11px] font-mono font-bold text-brass-light flex items-center justify-center">
-                            {idx}
+                            #{idx}
                           </span>
                           <span className={`px-2 py-0.5 rounded border text-[10px] font-semibold ${diffCls}`}>
-                            {t(`puzzles.difficulty.${e.difficulty}`)} · {e.targetMoves}
+                            {t(`puzzles.difficulty.${p.difficulty}`)} · {p.movesToMate}
                           </span>
-                          {cleared && (
-                            <span className="px-1.5 py-0.5 rounded bg-jade/15 border border-jade/40 text-[10px] font-bold text-jade">
-                              ✓
-                            </span>
-                          )}
                         </div>
-                        <span className="font-brush text-base text-brass-light">
-                          {e.chineseName}
-                        </span>
+                        {solved && (
+                          <span className="px-2 py-0.5 rounded bg-jade/15 border border-jade/40 text-[10px] font-bold text-jade">
+                            ✓ {t('puzzles.solvedBadge')}
+                          </span>
+                        )}
                       </div>
-
-                      <div className="text-sm font-bold text-ivory mt-2.5 group-hover:text-brass-light transition-colors">
-                        {e.title[loc]}
+                      <div className="text-sm font-bold text-ivory mt-2.5 group-hover:text-brass-light transition-colors truncate">
+                        {p.title[loc]}
                       </div>
-                      <div className="text-[11px] text-brass-dim mt-0.5">
-                        {e.technique[loc]}
-                      </div>
-                      <p className="text-xs text-ivory-muted mt-1.5 line-clamp-2 leading-relaxed">
-                        {e.description[loc]}
-                      </p>
                     </div>
-
-                    <div className="text-[11px] text-brass-light font-semibold pt-2 border-t border-ink-border/60 flex items-center justify-between">
-                      <span>⚔️ {t('endgames.cardPlayBtn')}</span>
-                      <span>→</span>
+                    <div className="text-[11px] text-brass-light font-medium pt-2 border-t border-ink-border/60 flex items-center justify-between gap-2">
+                      <span className="truncate">{p.motif[loc]}</span>
+                      <span className="flex-shrink-0 group-hover:translate-x-0.5 transition-transform">→</span>
                     </div>
                   </button>
                 );
@@ -1227,7 +1072,7 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
         )}
 
         {/* ═══════════════════════════════════════════════ */}
-        {/* WORKSPACE 3: OPENING MANUALS LIBRARY (12 BOOKS) */}
+        {/* WORKSPACE 4: OPENING MANUALS LIBRARY (12 BOOKS) */}
         {/* ═══════════════════════════════════════════════ */}
         {lobbyTab === 'openings' && (
           <section className="space-y-4 animate-fade-up stagger-2">
@@ -1288,7 +1133,8 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
                     key={op.id}
                     type="button"
                     onClick={() => openOpeningStudy(op.id)}
-                    className={`group p-4 rounded-xl border text-left transition-all flex flex-col justify-between gap-2.5 ${
+                    title={op.summary[loc]}
+                    className={`group p-3.5 rounded-xl border text-left transition-all flex flex-col justify-between gap-2.5 ${
                       mastered
                         ? 'bg-ink-card/90 border-brass/50 hover:border-brass-light'
                         : 'bg-ink-elevated/90 border-ink-border hover:border-brass/55 hover:bg-ink-card/75'
@@ -1298,7 +1144,7 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5">
                           <span className="w-6 h-6 rounded-md bg-ink-card border border-ink-border text-[11px] font-mono font-bold text-brass-light flex items-center justify-center">
-                            {idx}
+                            #{idx}
                           </span>
                           <span className={`px-2 py-0.5 rounded border text-[10px] font-semibold ${catCls[op.category]}`}>
                             {t(`opening.category.${op.category}`)}
@@ -1309,25 +1155,19 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
                             </span>
                           )}
                         </div>
-                        <span className="font-brush text-base text-brass-light">
+                        <span className="font-brush text-sm text-brass-light truncate max-w-[42%]">
                           {op.chineseName}
                         </span>
                       </div>
 
-                      <div className="text-sm font-bold text-ivory mt-2.5 group-hover:text-brass-light transition-colors">
+                      <div className="text-sm font-bold text-ivory mt-2.5 group-hover:text-brass-light transition-colors truncate">
                         {op.name[loc]}
                       </div>
-                      <div className="text-[11px] text-brass-dim mt-0.5">
-                        {op.classicSource[loc]} · {t('opening.movesCount', { plies: op.canonicalMoves.length, rounds: Math.ceil(op.canonicalMoves.length / 2) })}
-                      </div>
-                      <p className="text-xs text-ivory-muted mt-1.5 line-clamp-2 leading-relaxed">
-                        {op.summary[loc]}
-                      </p>
                     </div>
 
-                    <div className="text-[11px] text-brass-light font-semibold pt-2 border-t border-ink-border/60 flex items-center justify-between">
-                      <span>📖 {t('opening.practiceBtn')}</span>
-                      <span>→</span>
+                    <div className="text-[11px] text-brass-dim font-medium pt-2 border-t border-ink-border/60 flex items-center justify-between gap-2">
+                      <span className="truncate">{op.classicSource[loc]}</span>
+                      <span className="text-brass-light flex-shrink-0 group-hover:translate-x-0.5 transition-transform">→</span>
                     </div>
                   </button>
                 );
@@ -1398,7 +1238,8 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
                     key={e.id}
                     type="button"
                     onClick={() => openEndgameMode(e.id)}
-                    className={`group p-4 rounded-xl border text-left transition-all hover:border-brass/60 flex flex-col justify-between gap-2.5 ${
+                    title={e.description[loc]}
+                    className={`group p-3.5 rounded-xl border text-left transition-all hover:border-brass/60 flex flex-col justify-between gap-2.5 ${
                       cleared
                         ? 'bg-ink-card/90 border-jade/45'
                         : 'bg-ink-elevated/90 border-ink-border hover:bg-ink-card/75'
@@ -1408,7 +1249,7 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5">
                           <span className="w-6 h-6 rounded-md bg-ink-card border border-ink-border text-[11px] font-mono font-bold text-brass-light flex items-center justify-center">
-                            {idx}
+                            #{idx}
                           </span>
                           <span className={`px-2 py-0.5 rounded border text-[10px] font-semibold ${diffCls}`}>
                             {t(`puzzles.difficulty.${e.difficulty}`)} · {e.targetMoves}
@@ -1419,25 +1260,19 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
                             </span>
                           )}
                         </div>
-                        <span className="font-brush text-base text-brass-light">
+                        <span className="font-brush text-sm text-brass-light truncate max-w-[38%]">
                           {e.chineseName}
                         </span>
                       </div>
 
-                      <div className="text-sm font-bold text-ivory mt-2.5 group-hover:text-brass-light transition-colors">
+                      <div className="text-sm font-bold text-ivory mt-2.5 group-hover:text-brass-light transition-colors truncate">
                         {e.title[loc]}
                       </div>
-                      <div className="text-[11px] text-brass-dim mt-0.5">
-                        {e.technique[loc]}
-                      </div>
-                      <p className="text-xs text-ivory-muted mt-1.5 line-clamp-2 leading-relaxed">
-                        {e.description[loc]}
-                      </p>
                     </div>
 
-                    <div className="text-[11px] text-brass-light font-semibold pt-2 border-t border-ink-border/60 flex items-center justify-between">
-                      <span>⚔️ {t('endgames.cardPlayBtn')}</span>
-                      <span>→</span>
+                    <div className="text-[11px] text-brass-dim font-medium pt-2 border-t border-ink-border/60 flex items-center justify-between gap-2">
+                      <span className="truncate">{e.technique[loc]}</span>
+                      <span className="text-brass-light flex-shrink-0 group-hover:translate-x-0.5 transition-transform">→</span>
                     </div>
                   </button>
                 );
