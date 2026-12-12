@@ -13,6 +13,7 @@ interface PieceProps {
   flipped: boolean;
   isSelected: boolean;
   canInteract: boolean;
+  rotate180?: boolean;
 }
 
 const MOVE_EASING = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
@@ -28,6 +29,7 @@ export const Piece: React.FC<PieceProps> = ({
   flipped,
   isSelected,
   canInteract,
+  rotate180 = false,
 }) => {
   const [isHovered, setIsHovered] = useState(false);
   const info = getPieceInfo(pieceCode);
@@ -148,6 +150,7 @@ export const Piece: React.FC<PieceProps> = ({
           dominantBaseline="central"
           fontWeight={700}
           fontFamily="Ma Shan Zheng, Noto Serif SC, serif"
+          transform={rotate180 ? 'rotate(180)' : undefined}
           style={{ userSelect: 'none' }}
         >
           {char}

@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { GameManager } from '@repo/xiangqi-core';
+import { GameManager, generateLegalMoves } from '@repo/xiangqi-core';
 import { STARTING_FEN, PieceCode } from '@repo/shared';
 import { XIANGQI_PUZZLES } from '../../data/puzzles';
 import { XIANGQI_OPENINGS, detectOpening } from '../../data/openings';
+import { XIANGQI_ENDGAMES } from '../../data/endgames';
 import { explainMove } from '../move-explainer';
 
 describe('Tactical Puzzles (XIANGQI_PUZZLES)', () => {
@@ -124,5 +125,26 @@ describe('Detailed Move Explainer (explainMove)', () => {
     expect(detail.reasons.some((r) => r.includes('Cảnh báo'))).toBe(true);
     expect(detail.alternative?.readable).toBe('P2=5');
     expect(detail.alternative?.verbose).toBe('Pháo 2 bình 5');
+  });
+});
+
+describe('Classical Endgames Trainer (XIANGQI_ENDGAMES)', () => {
+  it('verifies all 10 endgames parse cleanly, start in playing state with legal moves, and have trilingual copy', () => {
+    expect(XIANGQI_ENDGAMES.length).toBe(10);
+
+    for (const eg of XIANGQI_ENDGAMES) {
+      expect(eg.targetMoves).toBeGreaterThanOrEqual(10);
+      expect(eg.title.vi.length).toBeGreaterThan(3);
+      expect(eg.title.en.length).toBeGreaterThan(3);
+      expect(eg.title.zh.length).toBeGreaterThan(1);
+      expect(eg.hintText.vi.length).toBeGreaterThan(5);
+
+      const gm = new GameManager(eg.fen);
+      expect(gm.getState().status, `${eg.id} not in playing status`).toBe('playing');
+      expect(
+        generateLegalMoves(gm.getState().board, gm.getTurn()).length,
+        `${eg.id} too few legal moves`,
+      ).toBeGreaterThanOrEqual(4);
+    }
   });
 });

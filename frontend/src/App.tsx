@@ -3,10 +3,14 @@ import { useGameStore } from './stores/game.store';
 import { useUiStore } from './stores/ui.store';
 import { usePuzzleStore } from './stores/puzzle.store';
 import { useOpeningStore } from './stores/opening.store';
+import { useLocalPvpStore } from './stores/local-pvp.store';
+import { useEndgameStore } from './stores/endgame.store';
 import { Header } from './components/layout/Header';
 import { GameLayout } from './components/layout/GameLayout';
 import { PuzzleArena } from './components/puzzle/PuzzleArena';
 import { OpeningArena } from './components/opening/OpeningArena';
+import { LocalPvpArena } from './components/pvp/LocalPvpArena';
+import { EndgameArena } from './components/endgame/EndgameArena';
 import { NewGameDialog } from './components/game/NewGameDialog';
 import { GameOverDialog } from './components/game/GameOverDialog';
 import { AboutDialog } from './components/layout/AboutDialog';
@@ -20,6 +24,8 @@ const App: React.FC = () => {
   const activeDialog = useUiStore((s) => s.activeDialog);
   const isPuzzleOpen = usePuzzleStore((s) => s.isOpen);
   const isOpeningOpen = useOpeningStore((s) => s.isOpen);
+  const isLocalPvpOpen = useLocalPvpStore((s) => s.isOpen);
+  const isEndgameOpen = useEndgameStore((s) => s.isOpen);
   const [dismissedGameOverId, setDismissedGameOverId] = useState<string | null>(null);
 
   // Reset dismissed state whenever a new game starts
@@ -52,6 +58,28 @@ const App: React.FC = () => {
       <>
         <BackgroundMusic screen="main" />
         <OpeningArena />
+        {activeDialog === 'about' && <AboutDialog />}
+        <ConfirmDialog />
+      </>
+    );
+  }
+
+  if (isLocalPvpOpen) {
+    return (
+      <>
+        <BackgroundMusic screen="main" />
+        <LocalPvpArena />
+        {activeDialog === 'about' && <AboutDialog />}
+        <ConfirmDialog />
+      </>
+    );
+  }
+
+  if (isEndgameOpen) {
+    return (
+      <>
+        <BackgroundMusic screen="main" />
+        <EndgameArena />
         {activeDialog === 'about' && <AboutDialog />}
         <ConfirmDialog />
       </>

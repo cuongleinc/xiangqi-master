@@ -44,6 +44,7 @@ const STATS_KEY = 'xiangqi-practice-stats-v1';
 const SAVED_GAME_KEY = 'xiangqi-saved-game-v1';
 const PUZZLES_SOLVED_KEY = 'xiangqi-puzzles-solved-v1';
 const OPENINGS_MASTERED_KEY = 'xiangqi-openings-mastered-v1';
+const ENDGAMES_CLEARED_KEY = 'xiangqi-endgames-cleared-v1';
 
 export function loadSolvedPuzzles(): string[] {
   try {
@@ -85,6 +86,29 @@ export function markOpeningMastered(openingId: string): string[] {
   const next = [...existing, openingId];
   try {
     localStorage.setItem(OPENINGS_MASTERED_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage quota errors
+  }
+  return next;
+}
+
+export function loadClearedEndgames(): string[] {
+  try {
+    const raw = localStorage.getItem(ENDGAMES_CLEARED_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function markEndgameCleared(endgameId: string): string[] {
+  const existing = loadClearedEndgames();
+  if (existing.includes(endgameId)) return existing;
+  const next = [...existing, endgameId];
+  try {
+    localStorage.setItem(ENDGAMES_CLEARED_KEY, JSON.stringify(next));
   } catch {
     // ignore storage quota errors
   }

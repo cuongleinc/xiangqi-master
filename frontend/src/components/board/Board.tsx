@@ -21,6 +21,7 @@ interface BoardProps {
   onWidthChange?: (width: number) => void;
   playerColorOverride?: Color;
   onMove?: (uci: string) => void;
+  rotateTopPieces?: boolean;
 }
 
 interface TrackedPiece {
@@ -39,6 +40,7 @@ export const Board: React.FC<BoardProps> = ({
   onWidthChange,
   playerColorOverride,
   onMove,
+  rotateTopPieces = false,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [availWidth, setAvailWidth] = useState(640);
@@ -295,22 +297,27 @@ export const Board: React.FC<BoardProps> = ({
             flipped={flipped}
           />
 
-          {pieces.map((p) => (
-            <Piece
-              key={p.id}
-              pieceId={p.id}
-              pieceCode={p.pieceCode}
-              row={p.row}
-              col={p.col}
-              cellSize={cellSize}
-              padding={padding}
-              flipped={flipped}
-              canInteract={interactive}
-              isSelected={
-                selectedSquare?.[0] === p.row && selectedSquare?.[1] === p.col
-              }
-            />
-          ))}
+          {pieces.map((p) => {
+            const isRedPiece = p.pieceCode >= 1 && p.pieceCode <= 7;
+            const isTopSide = flipped ? isRedPiece : !isRedPiece;
+            return (
+              <Piece
+                key={p.id}
+                pieceId={p.id}
+                pieceCode={p.pieceCode}
+                row={p.row}
+                col={p.col}
+                cellSize={cellSize}
+                padding={padding}
+                flipped={flipped}
+                canInteract={interactive}
+                rotate180={Boolean(rotateTopPieces && isTopSide)}
+                isSelected={
+                  selectedSquare?.[0] === p.row && selectedSquare?.[1] === p.col
+                }
+              />
+            );
+          })}
 
           {showLegalMoves && interactive && (
             <LegalMoves

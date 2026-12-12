@@ -10,7 +10,7 @@ import type { Move } from '@repo/xiangqi-core';
 import { Color } from '@repo/shared';
 import { playPieceLift } from '../lib/sound';
 
-export type LobbyTab = 'levels' | 'puzzles' | 'openings';
+export type LobbyTab = 'levels' | 'pvp' | 'puzzles' | 'openings' | 'endgames';
 
 interface UiStoreState {
   lobbyTab: LobbyTab;
