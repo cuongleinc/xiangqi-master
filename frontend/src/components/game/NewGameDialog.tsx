@@ -52,6 +52,7 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
 
   const pvpTimePreset = useLocalPvpStore((s) => s.timePreset);
   const pvpTabletopRotate = useLocalPvpStore((s) => s.tabletopRotate);
+  const pvpPikafishCoach = useLocalPvpStore((s) => s.pikafishCoach);
   const pvpRedName = useLocalPvpStore((s) => s.redName);
   const pvpBlackName = useLocalPvpStore((s) => s.blackName);
   const setPvpSetupConfig = useLocalPvpStore((s) => s.setSetupConfig);
@@ -949,6 +950,38 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
                   </span>
                 </button>
               </div>
+
+              {/* Live Pikafish Coach Toggle */}
+              <button
+                type="button"
+                onClick={() =>
+                  setPvpSetupConfig({ pikafishCoach: !pvpPikafishCoach })
+                }
+                className={`w-full p-3.5 rounded-xl border text-left transition-all flex items-center justify-between gap-3 ${
+                  pvpPikafishCoach
+                    ? 'bg-gradient-to-r from-[#8E241E]/20 via-ink-card to-ink-card border-brass-light/60'
+                    : 'bg-ink-card border-ink-border hover:border-brass/40'
+                }`}
+              >
+                <div className="space-y-1">
+                  <div className="text-xs font-bold text-brass-light flex items-center gap-1.5">
+                    <span>✦</span>
+                    <span>{t('pvp.coachSetupTitle')}</span>
+                  </div>
+                  <p className="text-[11px] text-ivory-muted leading-relaxed">
+                    {t('pvp.coachSetupDesc')}
+                  </p>
+                </div>
+                <span
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold flex-shrink-0 ${
+                    pvpPikafishCoach
+                      ? 'bg-brass text-ink'
+                      : 'bg-ink-elevated text-ivory-subtle border border-ink-border'
+                  }`}
+                >
+                  {pvpPikafishCoach ? t('common.on') : t('common.off')}
+                </span>
+              </button>
 
               {/* Optional Player Names */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

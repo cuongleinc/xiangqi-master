@@ -5,16 +5,20 @@ interface EvaluationBarProps {
   isThinking?: boolean;
   horizontal?: boolean;
   flipped?: boolean;
+  scoreRedCpOverride?: number | null;
 }
 
 export const EvaluationBar: React.FC<EvaluationBarProps> = ({
   isThinking,
   horizontal = false,
   flipped = false,
+  scoreRedCpOverride,
 }) => {
-  const scoreRedCp = useAnalysisStore((s) => s.scoreRedCp);
+  const storeScoreRedCp = useAnalysisStore((s) => s.scoreRedCp);
   const isEvaluating = useAnalysisStore((s) => s.isEvaluating);
 
+  const scoreRedCp =
+    scoreRedCpOverride !== undefined ? scoreRedCpOverride : storeScoreRedCp;
   const cp = scoreRedCp ?? 0;
   // Smooth sigmoid curve so +/-1.5 pawns shows meaningfully and +/-10 doesn't saturate flat early
   const redShare = 50 + 48 * Math.tanh(cp / 480);
