@@ -4,6 +4,11 @@ import { STARTING_FEN, PieceCode } from '@repo/shared';
 import { XIANGQI_PUZZLES } from '../../data/puzzles';
 import { XIANGQI_OPENINGS, detectOpening } from '../../data/openings';
 import { XIANGQI_ENDGAMES } from '../../data/endgames';
+import {
+  ATMOSPHERE_PRESETS,
+  BOARD_THEMES,
+  PIECE_THEMES,
+} from '../../data/themes';
 import { explainMove } from '../move-explainer';
 
 describe('Tactical Puzzles (XIANGQI_PUZZLES)', () => {
@@ -145,6 +150,19 @@ describe('Classical Endgames Trainer (XIANGQI_ENDGAMES)', () => {
         generateLegalMoves(gm.getState().board, gm.getTurn()).length,
         `${eg.id} too few legal moves`,
       ).toBeGreaterThanOrEqual(4);
+    }
+  });
+});
+
+describe('Atmosphere & Board/Piece Themes Registry', () => {
+  it('verifies all 5 presets map cleanly to valid board and piece themes', () => {
+    expect(ATMOSPHERE_PRESETS.length).toBe(5);
+    for (const preset of ATMOSPHERE_PRESETS) {
+      expect(BOARD_THEMES[preset.boardTheme]).toBeDefined();
+      expect(PIECE_THEMES[preset.pieceTheme]).toBeDefined();
+      expect(preset.name.vi.length).toBeGreaterThan(2);
+      expect(preset.name.en.length).toBeGreaterThan(2);
+      expect(preset.name.zh.length).toBeGreaterThan(1);
     }
   });
 });

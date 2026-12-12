@@ -420,6 +420,13 @@ const vi = {
     evalMateWin: 'Sát cục',
     evalMateLoss: 'Thua bí',
   },
+  themes: {
+    buttonTitle: 'Đổi không khí, bàn cờ & quân cờ',
+    atmosphereSection: 'Bầu Không Khí',
+    oneClickHint: '1 chạm đổi đồng bộ',
+    boardSection: 'Chất Liệu Bàn Cờ',
+    pieceSection: 'Kiểu Quân Cờ',
+  },
   about: {
     engine: {
       title: 'Kiến trúc Hybrid Engine (Standard + Pikafish Premium)',

@@ -7,6 +7,7 @@ import { useSettingsStore } from '../../stores/settings.store';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { MusicToggle } from './MusicToggle';
 import { ModeNav } from './ModeNav';
+import { ThemePicker } from './ThemePicker';
 
 export const Header: React.FC = () => {
   const { t } = useTranslation();
@@ -153,6 +154,8 @@ export const Header: React.FC = () => {
         </button>
 
         <MusicToggle />
+
+        <ThemePicker />
 
         <LanguageSwitcher />
 

@@ -11,6 +11,7 @@ import { HintHighlight } from './HintHighlight';
 import { useUiStore } from '../../stores/ui.store';
 import { useGameStore } from '../../stores/game.store';
 import { useSettingsStore } from '../../stores/settings.store';
+import { BOARD_THEMES, PIECE_THEMES } from '../../data/themes';
 
 interface BoardProps {
   fen: string | null;
@@ -54,6 +55,10 @@ export const Board: React.FC<BoardProps> = ({
   const consumePendingMove = useUiStore((s) => s.consumePendingMove);
   const showCoordinates = useSettingsStore((s) => s.showCoordinates);
   const showLegalMoves = useSettingsStore((s) => s.showLegalMoves);
+  const boardThemeId = useSettingsStore((s) => s.boardTheme);
+  const pieceThemeId = useSettingsStore((s) => s.pieceTheme);
+  const boardTheme = BOARD_THEMES[boardThemeId];
+  const pieceTheme = PIECE_THEMES[pieceThemeId];
   const storePlayerColor = useGameStore((s) => s.playerColor);
   const effectivePlayerColor = playerColorOverride ?? storePlayerColor;
   const makePlayerMove = useGameStore((s) => s.makePlayerMove);
@@ -209,11 +214,10 @@ export const Board: React.FC<BoardProps> = ({
       style={{ width: `min(100%, ${svgWidth + 8}px)`, touchAction: 'manipulation' }}
     >
       <div
-        className="rounded-xl overflow-hidden"
+        className="rounded-xl overflow-hidden transition-shadow duration-300"
         style={{
-          border: '4px solid #3B2514',
-          boxShadow:
-            '0 0 0 1px rgba(212, 175, 106, 0.35), 0 18px 42px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12)',
+          border: `4px solid ${boardTheme.outerBorderColor}`,
+          boxShadow: boardTheme.outerGlow,
         }}
       >
         <svg
@@ -223,30 +227,30 @@ export const Board: React.FC<BoardProps> = ({
           style={{ display: 'block' }}
         >
           <defs>
-            {/* Warm Honeyed Sandalwood board gradient */}
-            <linearGradient id="sandalwoodSurface" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#E6CA93" />
-              <stop offset="50%" stopColor="#DBBA7C" />
-              <stop offset="100%" stopColor="#CFA864" />
+            {/* Dynamic Board Surface Gradient */}
+            <linearGradient id="boardSurfaceGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={boardTheme.surfaceStops[0]} />
+              <stop offset="50%" stopColor={boardTheme.surfaceStops[1]} />
+              <stop offset="100%" stopColor={boardTheme.surfaceStops[2]} />
             </linearGradient>
 
-            {/* Subtle organic wood fiber grain */}
-            <pattern id="woodLines" width="120" height="28" patternUnits="userSpaceOnUse">
+            {/* Subtle organic wood / mineral fiber grain */}
+            <pattern id="boardGrain" width="120" height="28" patternUnits="userSpaceOnUse">
               <path
                 d="M0 7 Q30 4 60 7 T120 7 M0 19 Q40 22 80 19 T120 19"
                 fill="none"
-                stroke="#8B6331"
+                stroke={boardTheme.grainStroke}
                 strokeWidth="0.6"
-                opacity="0.09"
+                opacity={boardTheme.grainOpacity}
               />
             </pattern>
           </defs>
 
           {/* Board surface */}
-          <rect x={0} y={0} width={svgWidth} height={svgHeight} fill="url(#sandalwoodSurface)" />
-          <rect x={0} y={0} width={svgWidth} height={svgHeight} fill="url(#woodLines)" />
+          <rect x={0} y={0} width={svgWidth} height={svgHeight} fill="url(#boardSurfaceGrad)" />
+          <rect x={0} y={0} width={svgWidth} height={svgHeight} fill="url(#boardGrain)" />
 
-          {/* Subtle brass inner framing line wrapping grid */}
+          {/* Subtle inner framing line wrapping grid */}
           <rect
             x={padding - 4}
             y={padding - 4}
@@ -254,7 +258,7 @@ export const Board: React.FC<BoardProps> = ({
             height={9 * cellSize + 8}
             rx={2}
             fill="none"
-            stroke="#734E24"
+            stroke={boardTheme.innerFrameStroke}
             strokeWidth={Math.max(1.2, cellSize * 0.025)}
             opacity={0.7}
           />
@@ -264,6 +268,7 @@ export const Board: React.FC<BoardProps> = ({
             padding={padding}
             showCoordinates={showCoordinates}
             flipped={flipped}
+            theme={boardTheme}
           />
 
           {lastMove && (
@@ -312,6 +317,7 @@ export const Board: React.FC<BoardProps> = ({
                 flipped={flipped}
                 canInteract={interactive}
                 rotate180={Boolean(rotateTopPieces && isTopSide)}
+                pieceTheme={pieceTheme}
                 isSelected={
                   selectedSquare?.[0] === p.row && selectedSquare?.[1] === p.col
                 }

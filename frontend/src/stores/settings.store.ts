@@ -1,6 +1,15 @@
 import { create } from 'zustand';
 import { AI_LEVELS, Color } from '@repo/shared';
 import type { Difficulty } from '@repo/shared';
+import {
+  ATMOSPHERE_PRESETS,
+  BOARD_THEMES,
+  PIECE_THEMES,
+  getAtmospherePreset,
+  type AtmosphereId,
+  type BoardThemeId,
+  type PieceThemeId,
+} from '../data/themes';
 
 interface SettingsStoreState {
   difficulty: Difficulty;
@@ -12,6 +21,9 @@ interface SettingsStoreState {
   showEvalBar: boolean;
   coachMode: boolean;
   flipBoard: boolean;
+  atmosphere: AtmosphereId;
+  boardTheme: BoardThemeId;
+  pieceTheme: PieceThemeId;
 
   setDifficulty: (d: Difficulty) => void;
   setPlayerColor: (c: Color) => void;
@@ -22,6 +34,9 @@ interface SettingsStoreState {
   toggleEvalBar: () => void;
   toggleCoachMode: () => void;
   toggleFlip: () => void;
+  applyAtmospherePreset: (id: AtmosphereId) => void;
+  setBoardTheme: (id: BoardThemeId) => void;
+  setPieceTheme: (id: PieceThemeId) => void;
 }
 
 const STORAGE_KEY = 'xiangqi-settings-v2';
@@ -42,6 +57,24 @@ function migrateDifficulty(raw: unknown): Difficulty {
   return 'club';
 }
 
+function sanitizeAtmosphere(raw: unknown): AtmosphereId {
+  return typeof raw === 'string' && ATMOSPHERE_PRESETS.some((p) => p.id === raw)
+    ? (raw as AtmosphereId)
+    : 'sandalwood';
+}
+
+function sanitizeBoardTheme(raw: unknown): BoardThemeId {
+  return typeof raw === 'string' && raw in BOARD_THEMES
+    ? (raw as BoardThemeId)
+    : 'sandalwood';
+}
+
+function sanitizePieceTheme(raw: unknown): PieceThemeId {
+  return typeof raw === 'string' && raw in PIECE_THEMES
+    ? (raw as PieceThemeId)
+    : 'boxwood';
+}
+
 function loadSettings(): Partial<SettingsStoreState> {
   try {
     const rawV2 = localStorage.getItem(STORAGE_KEY);
@@ -51,6 +84,9 @@ function loadSettings(): Partial<SettingsStoreState> {
         ...parsed,
         difficulty: migrateDifficulty(parsed.difficulty),
         playerColor: parsed.playerColor === Color.BLACK ? Color.BLACK : Color.RED,
+        atmosphere: sanitizeAtmosphere(parsed.atmosphere),
+        boardTheme: sanitizeBoardTheme(parsed.boardTheme),
+        pieceTheme: sanitizePieceTheme(parsed.pieceTheme),
       };
     }
     const rawLegacy = localStorage.getItem(LEGACY_STORAGE_KEY);
@@ -84,6 +120,9 @@ function saveSettings(state: SettingsStoreState): void {
         showEvalBar: state.showEvalBar,
         coachMode: state.coachMode,
         flipBoard: state.flipBoard,
+        atmosphere: state.atmosphere,
+        boardTheme: state.boardTheme,
+        pieceTheme: state.pieceTheme,
       }),
     );
   } catch {
@@ -103,6 +142,9 @@ export const useSettingsStore = create<SettingsStoreState>((set, get) => ({
   showEvalBar: saved.showEvalBar ?? true,
   coachMode: saved.coachMode ?? true,
   flipBoard: saved.flipBoard ?? false,
+  atmosphere: saved.atmosphere ?? 'sandalwood',
+  boardTheme: saved.boardTheme ?? 'sandalwood',
+  pieceTheme: saved.pieceTheme ?? 'boxwood',
 
   setDifficulty: (d) => {
     set({ difficulty: d });
@@ -138,6 +180,23 @@ export const useSettingsStore = create<SettingsStoreState>((set, get) => ({
   },
   toggleFlip: () => {
     set({ flipBoard: !get().flipBoard });
+    saveSettings(get());
+  },
+  applyAtmospherePreset: (id) => {
+    const preset = getAtmospherePreset(id);
+    set({
+      atmosphere: preset.id,
+      boardTheme: preset.boardTheme,
+      pieceTheme: preset.pieceTheme,
+    });
+    saveSettings(get());
+  },
+  setBoardTheme: (id) => {
+    set({ boardTheme: id });
+    saveSettings(get());
+  },
+  setPieceTheme: (id) => {
+    set({ pieceTheme: id });
     saveSettings(get());
   },
 }));

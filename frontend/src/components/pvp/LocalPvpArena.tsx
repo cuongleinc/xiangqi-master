@@ -19,6 +19,7 @@ import { EvaluationBar } from '../analysis/EvaluationBar';
 import { LanguageSwitcher } from '../layout/LanguageSwitcher';
 import { MusicToggle } from '../layout/MusicToggle';
 import { ModeNav } from '../layout/ModeNav';
+import { ThemePicker } from '../layout/ThemePicker';
 
 function formatClock(ms: number): string {
   const safe = Math.max(0, ms);
@@ -414,6 +415,7 @@ export const LocalPvpArena: React.FC = () => {
               </svg>
             </button>
             <MusicToggle />
+            <ThemePicker />
             <LanguageSwitcher />
           </div>
         </div>

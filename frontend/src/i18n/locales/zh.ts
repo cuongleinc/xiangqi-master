@@ -420,6 +420,13 @@ const zh = {
     evalMateWin: '必殺',
     evalMateLoss: '敗勢',
   },
+  themes: {
+    buttonTitle: '切換對局氛圍、棋盤與棋子',
+    atmosphereSection: '對局氛圍主題',
+    oneClickHint: '一鍵全套換裝',
+    boardSection: '棋盤材質',
+    pieceSection: '棋子雕工',
+  },
   about: {
     engine: {
       title: '混合式瀏覽器引擎（標準版 + Pikafish 高級版）',

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { getPieceInfo } from '@repo/xiangqi-core';
 import { Color, PIECE_CHARS } from '@repo/shared';
 import { colToX, rowToY } from './coords';
+import type { PieceThemeConfig } from '../../data/themes';
 
 interface PieceProps {
   pieceCode: number;
@@ -14,6 +15,7 @@ interface PieceProps {
   isSelected: boolean;
   canInteract: boolean;
   rotate180?: boolean;
+  pieceTheme: PieceThemeConfig;
 }
 
 const MOVE_EASING = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
@@ -30,6 +32,7 @@ export const Piece: React.FC<PieceProps> = ({
   isSelected,
   canInteract,
   rotate180 = false,
+  pieceTheme,
 }) => {
   const [isHovered, setIsHovered] = useState(false);
   const info = getPieceInfo(pieceCode);
@@ -46,14 +49,20 @@ export const Piece: React.FC<PieceProps> = ({
   const gradId = `piece-grad-${pieceId}`;
   const shadowId = `piece-shadow-${pieceId}`;
 
-  // Tournament Boxwood / Ivory carved discs — crystal clear contrast on warm sandalwood board
-  const gradTop = isRed ? '#FDF5E4' : '#F4EAD2';
-  const gradMid = isRed ? '#EAD6AC' : '#DFC99B';
-  const gradEdge = isRed ? '#C6A76F' : '#B99862';
-
-  const rimStroke = isRed ? '#8A5226' : '#5F492C';
-  const engravedRing = isRed ? '#B92020' : '#1E242B';
-  const charFill = isRed ? '#B91C1C' : '#181C22';
+  const sideStyle = isRed ? pieceTheme.red : pieceTheme.black;
+  const {
+    gradTop,
+    gradMid,
+    gradEdge,
+    baseRim,
+    rimStroke,
+    specularStroke,
+    engravedRing,
+    charFill,
+    selectionHaloFill,
+    selectionHaloStroke,
+    shadowColor,
+  } = sideStyle;
 
   const scale = isSelected ? 1.07 : isHovered && canInteract ? 1.04 : 1;
 
@@ -80,7 +89,7 @@ export const Piece: React.FC<PieceProps> = ({
             dx={1.2}
             dy={isSelected ? 5 : 2.8}
             stdDeviation={isSelected ? 3.5 : 2.1}
-            floodColor="rgba(16, 10, 4, 0.52)"
+            floodColor={shadowColor}
           />
         </filter>
       </defs>
@@ -95,8 +104,8 @@ export const Piece: React.FC<PieceProps> = ({
             cx={0}
             cy={0}
             r={radius + cellSize * 0.06}
-            fill="rgba(236, 208, 149, 0.25)"
-            stroke="#ECD095"
+            fill={selectionHaloFill}
+            stroke={selectionHaloStroke}
             strokeWidth={Math.max(2, cellSize * 0.04)}
           />
         )}
@@ -108,7 +117,7 @@ export const Piece: React.FC<PieceProps> = ({
             cx={0}
             cy={cellSize * 0.025}
             r={radius}
-            fill={isRed ? '#8B693B' : '#735731'}
+            fill={baseRim}
           />
           {/* Top face */}
           <circle
@@ -125,7 +134,7 @@ export const Piece: React.FC<PieceProps> = ({
             cy={0}
             r={radius * 0.91}
             fill="none"
-            stroke="rgba(255, 252, 240, 0.55)"
+            stroke={specularStroke}
             strokeWidth={Math.max(0.8, cellSize * 0.015)}
           />
           {/* Concentric engraved ink ring */}

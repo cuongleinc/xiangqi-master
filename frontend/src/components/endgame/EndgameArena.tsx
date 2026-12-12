@@ -14,6 +14,7 @@ import { Board } from '../board/Board';
 import { LanguageSwitcher } from '../layout/LanguageSwitcher';
 import { MusicToggle } from '../layout/MusicToggle';
 import { ModeNav } from '../layout/ModeNav';
+import { ThemePicker } from '../layout/ThemePicker';
 
 type FilterKind = 'all' | EndgameDifficulty;
 
@@ -164,6 +165,7 @@ export const EndgameArena: React.FC = () => {
               </svg>
             </button>
             <MusicToggle />
+            <ThemePicker />
             <LanguageSwitcher />
           </div>
         </div>

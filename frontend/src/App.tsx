@@ -5,6 +5,7 @@ import { usePuzzleStore } from './stores/puzzle.store';
 import { useOpeningStore } from './stores/opening.store';
 import { useLocalPvpStore } from './stores/local-pvp.store';
 import { useEndgameStore } from './stores/endgame.store';
+import { useSettingsStore } from './stores/settings.store';
 import { Header } from './components/layout/Header';
 import { GameLayout } from './components/layout/GameLayout';
 import { PuzzleArena } from './components/puzzle/PuzzleArena';
@@ -26,7 +27,13 @@ const App: React.FC = () => {
   const isOpeningOpen = useOpeningStore((s) => s.isOpen);
   const isLocalPvpOpen = useLocalPvpStore((s) => s.isOpen);
   const isEndgameOpen = useEndgameStore((s) => s.isOpen);
+  const atmosphere = useSettingsStore((s) => s.atmosphere);
   const [dismissedGameOverId, setDismissedGameOverId] = useState<string | null>(null);
+
+  // Apply global stage atmosphere preset
+  useEffect(() => {
+    document.documentElement.dataset.atmosphere = atmosphere;
+  }, [atmosphere]);
 
   // Reset dismissed state whenever a new game starts
   useEffect(() => {

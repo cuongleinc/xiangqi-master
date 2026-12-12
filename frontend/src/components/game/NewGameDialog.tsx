@@ -18,6 +18,7 @@ import { XIANGQI_OPENINGS, type OpeningCategory } from '../../data/openings';
 import { XIANGQI_ENDGAMES, type EndgameDifficulty } from '../../data/endgames';
 import { LanguageSwitcher } from '../layout/LanguageSwitcher';
 import { MusicToggle } from '../layout/MusicToggle';
+import { ThemePicker } from '../layout/ThemePicker';
 
 interface NewGameDialogProps {
   isInitial?: boolean;
@@ -276,6 +277,7 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
               </svg>
             </button>
             <MusicToggle />
+            <ThemePicker />
             <LanguageSwitcher />
             <button
               onClick={() => openDialog('about')}

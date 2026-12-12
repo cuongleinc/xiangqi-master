@@ -1,12 +1,14 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { colToX, rowToY } from './coords';
+import type { BoardThemeConfig } from '../../data/themes';
 
 interface BoardGridProps {
   cellSize: number;
   padding: number;
   showCoordinates: boolean;
   flipped: boolean;
+  theme: BoardThemeConfig;
 }
 
 // Traditional Xiangqi star-point positions (Cannon + Soldier starting intersections)
@@ -26,12 +28,13 @@ export const BoardGrid: React.FC<BoardGridProps> = ({
   padding,
   showCoordinates,
   flipped,
+  theme,
 }) => {
   const { t, i18n } = useTranslation();
   const lines: React.ReactElement[] = [];
-  const lineColor = '#4A3118';
-  const palaceColor = '#6B4823';
-  const riverColor = '#4E341A';
+  const lineColor = theme.lineColor;
+  const palaceColor = theme.palaceColor;
+  const riverColor = theme.riverColor;
 
   const gridLeft = padding;
   const gridRight = padding + 8 * cellSize;
@@ -197,7 +200,7 @@ export const BoardGrid: React.FC<BoardGridProps> = ({
           x={x}
           y={redEdgeY}
           fontSize={labelSize}
-          fill="#8C2D2D"
+          fill={theme.redCoordColor}
           opacity={0.85}
           textAnchor="middle"
           dominantBaseline="central"
@@ -212,7 +215,7 @@ export const BoardGrid: React.FC<BoardGridProps> = ({
           x={x}
           y={blackEdgeY}
           fontSize={labelSize}
-          fill="#2B2620"
+          fill={theme.blackCoordColor}
           opacity={0.78}
           textAnchor="middle"
           dominantBaseline="central"

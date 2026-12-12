@@ -420,6 +420,13 @@ const en = {
     evalMateWin: 'Mate',
     evalMateLoss: 'Lost',
   },
+  themes: {
+    buttonTitle: 'Change Atmosphere, Board & Pieces',
+    atmosphereSection: 'Atmosphere Presets',
+    oneClickHint: '1-click full look',
+    boardSection: 'Board Material',
+    pieceSection: 'Piece Style',
+  },
   about: {
     engine: {
       title: 'Hybrid Browser AI (Standard + Pikafish Premium)',
