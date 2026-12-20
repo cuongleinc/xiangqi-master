@@ -1,4 +1,4 @@
-import type { PikafishStatus, SearchResult } from './types';
+import type { MultiPvLine, MultiPvResult, PikafishStatus, SearchResult } from './types';
 
 const NNUE_VERSION = '7d13d735';
 const CACHE_NAME = `xiangqi-pikafish-nnue-${NNUE_VERSION}`;
@@ -30,6 +30,7 @@ export function wxfFenToPikafish(fen: string): string {
 
 interface ParsedInfo {
   depth: number;
+  multipv?: number;
   scoreCp: number;
   nodes: number;
   nps: number;
@@ -45,6 +46,8 @@ function parseInfoLine(line: string): Partial<ParsedInfo> | null {
     const tok = tokens[i];
     if (tok === 'depth' && tokens[i + 1]) {
       out.depth = parseInt(tokens[++i]!, 10);
+    } else if (tok === 'multipv' && tokens[i + 1]) {
+      out.multipv = parseInt(tokens[++i]!, 10);
     } else if (tok === 'nodes' && tokens[i + 1]) {
       out.nodes = parseInt(tokens[++i]!, 10);
     } else if (tok === 'nps' && tokens[i + 1]) {
@@ -397,6 +400,141 @@ class PikafishWasmClient {
       this.lineListeners.add(onLine);
       this.sendCommand(goCmd);
     });
+  }
+
+  async analyzeMultiPv(
+    fen: string,
+    opts?: { multiPv?: number; movetimeMs?: number; depth?: number },
+  ): Promise<MultiPvResult> {
+    const task = this.queue.then(() => this.runMultiPv(fen, opts));
+    this.queue = task.catch(() => {});
+    return task;
+  }
+
+  private async runMultiPv(
+    fen: string,
+    opts?: { multiPv?: number; movetimeMs?: number; depth?: number },
+  ): Promise<MultiPvResult> {
+    await this.ensureReady();
+
+    const k = Math.min(3, Math.max(1, opts?.multiPv ?? 3));
+    const movetimeMs = opts?.movetimeMs ?? 900;
+    const isRedTurn = !fen.includes(' b ');
+    const pfFen = wxfFenToPikafish(fen);
+
+    this.sendCommand(`setoption name MultiPV value ${k}`);
+    this.sendCommand('isready');
+    await this.waitForLine((l) => l === 'readyok', 10_000);
+
+    const resetMultiPv = () => {
+      if (this.worker && this.status.phase === 'ready') {
+        this.sendCommand('setoption name MultiPV value 1');
+      }
+    };
+
+    this.sendCommand(`position fen ${pfFen}`);
+    const goCmd = opts?.depth
+      ? `go movetime ${movetimeMs} depth ${opts.depth}`
+      : `go movetime ${movetimeMs}`;
+
+    try {
+      return await new Promise<MultiPvResult>((resolve, reject) => {
+        const linesByRank = new Map<number, ParsedInfo>();
+        let maxDepth = 1;
+        let lastNodes = 0;
+        let lastNps = 0;
+
+        const cleanup = () => {
+          clearTimeout(safetyTimer);
+          this.lineListeners.delete(onLine);
+          this.activeSearchReject = null;
+        };
+
+        const safetyTimer = setTimeout(() => {
+          cleanup();
+          this.sendCommand('stop');
+          reject(new Error('Pikafish MultiPV timeout'));
+        }, movetimeMs + 10_000);
+
+        this.activeSearchReject = (err: Error) => {
+          cleanup();
+          reject(err);
+        };
+
+        const onLine = (line: string) => {
+          const info = parseInfoLine(line);
+          if (info) {
+            if (info.depth !== undefined && info.depth > maxDepth) maxDepth = info.depth;
+            if (info.nodes !== undefined) lastNodes = info.nodes;
+            if (info.nps !== undefined) lastNps = info.nps;
+
+            if (info.pv && info.pv.length > 0) {
+              const rank = info.multipv ?? 1;
+              if (rank >= 1 && rank <= k) {
+                const prev = linesByRank.get(rank);
+                // Keep the highest depth (or latest info at same depth) for each rank
+                if (!prev || (info.depth ?? 0) >= prev.depth) {
+                  linesByRank.set(rank, {
+                    depth: info.depth ?? prev?.depth ?? 1,
+                    multipv: rank,
+                    scoreCp: info.scoreCp ?? prev?.scoreCp ?? 0,
+                    nodes: info.nodes ?? prev?.nodes ?? 0,
+                    nps: info.nps ?? prev?.nps ?? 0,
+                    pv: info.pv,
+                  });
+                }
+              }
+            }
+            return;
+          }
+
+          if (line.startsWith('bestmove ')) {
+            cleanup();
+            const parts = line.split(/\s+/);
+            const rawBest = parts[1];
+            const bestMove = rawBest && rawBest !== '(none)' ? rawBest : null;
+
+            const resultLines: MultiPvLine[] = [];
+            const ranks = Array.from(linesByRank.keys()).sort((a, b) => a - b);
+            for (const r of ranks) {
+              const entry = linesByRank.get(r)!;
+              const mv = entry.pv[0];
+              if (!mv) continue;
+              resultLines.push({
+                rank: r as 1 | 2 | 3,
+                move: mv,
+                scoreRedCp: isRedTurn ? entry.scoreCp : -entry.scoreCp,
+                depth: entry.depth,
+                pv: entry.pv.slice(0, 6),
+              });
+            }
+
+            if (resultLines.length === 0 && bestMove) {
+              resultLines.push({
+                rank: 1,
+                move: bestMove,
+                scoreRedCp: 0,
+                depth: maxDepth,
+                pv: [bestMove],
+              });
+            }
+
+            resolve({
+              lines: resultLines.slice(0, k),
+              depth: maxDepth,
+              nodes: lastNodes,
+              nps: lastNps,
+              engineSource: 'pikafish',
+            });
+          }
+        };
+
+        this.lineListeners.add(onLine);
+        this.sendCommand(goCmd);
+      });
+    } finally {
+      resetMultiPv();
+    }
   }
 
   stopSearch() {

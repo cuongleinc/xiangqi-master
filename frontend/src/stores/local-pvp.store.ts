@@ -91,7 +91,7 @@ interface LocalPvpState {
         LocalPvpState,
         'timePreset' | 'tabletopRotate' | 'redName' | 'blackName' | 'pikafishCoach' | 'autoShowArrow'
       >
-    >,
+    > & { customFen?: string },
   ) => void;
   closeLocalPvp: () => void;
   makeMove: (uci: string) => void;
@@ -229,11 +229,14 @@ export const useLocalPvpStore = create<LocalPvpState>((set, get) => ({
     const cfg = TIME_CONTROL_CONFIG[preset];
     const nextEpoch = cur._epoch + 1;
 
-    activePvpManager = new GameManager(STARTING_FEN);
+    const startFen = override?.customFen || STARTING_FEN;
+    activePvpManager = new GameManager(startFen);
+    const resolvedFen = activePvpManager.getFen();
+    const resolvedTurn = activePvpManager.getTurn();
     set({
       isOpen: true,
-      fen: STARTING_FEN,
-      turn: Color.RED,
+      fen: resolvedFen,
+      turn: resolvedTurn,
       status: 'playing',
       resultReason: null,
       moves: [],
@@ -263,7 +266,7 @@ export const useLocalPvpStore = create<LocalPvpState>((set, get) => ({
       analyzePvpPosition(
         {
           epoch: nextEpoch,
-          targetFen: STARTING_FEN,
+          targetFen: resolvedFen,
           moveIdx: null,
           moverColor: null,
           prevRedScore: 0,
@@ -475,7 +478,8 @@ export const useLocalPvpStore = create<LocalPvpState>((set, get) => ({
     engineClient.resetWorker();
     useUiStore.getState().clearAllHighlights();
     const remaining = cur.moves.slice(0, -1);
-    const gm = new GameManager(STARTING_FEN);
+    const startFen = cur.moves[0]?.fenBefore || STARTING_FEN;
+    const gm = new GameManager(startFen);
     for (const m of remaining) {
       const res = gm.makeMove(m.uci);
       if (!res.success) break;

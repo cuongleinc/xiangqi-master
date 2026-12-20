@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { calculateAccuracyFromClassifications } from '@repo/xiangqi-core';
 import { AI_LEVELS, AI_LEVEL_CONFIG, Color, MoveClassification } from '@repo/shared';
 import { useGameStore } from '../../stores/game.store';
+import { useReviewStore } from '../../stores/review.store';
 
 interface GameOverDialogProps {
   onDismiss: () => void;
@@ -159,6 +160,18 @@ export const GameOverDialog: React.FC<GameOverDialogProps> = ({ onDismiss }) => 
 
           {/* Actions */}
           <div className="space-y-2 pt-1">
+            {moves.length > 0 && (
+              <button
+                onClick={() => {
+                  onDismiss();
+                  useReviewStore.getState().openReviewFromPvc();
+                }}
+                className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-brass/25 via-brass/20 to-brass/25 hover:from-brass/35 hover:to-brass/35 text-brass-light font-bold text-xs sm:text-sm border border-brass/55 transition-all shadow-sm"
+              >
+                📊 {t('review.openCta')}
+              </button>
+            )}
+
             {playerWon && nextDifficulty && (
               <button
                 onClick={() => startNewGame(nextDifficulty, playerColor)}

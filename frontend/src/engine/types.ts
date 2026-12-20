@@ -68,6 +68,24 @@ export interface SearchOptions {
   maxDepth?: number;
   difficulty?: EngineDifficulty;
   historyFens?: string[];
+  multiPv?: number;
+}
+
+export interface MultiPvLine {
+  rank: 1 | 2 | 3;
+  move: string;
+  /** Evaluation in centipawns from RED's perspective (+ = Red better, - = Black better) */
+  scoreRedCp: number;
+  depth: number;
+  pv: string[];
+}
+
+export interface MultiPvResult {
+  lines: MultiPvLine[];
+  depth: number;
+  nodes: number;
+  nps: number;
+  engineSource: 'pikafish' | 'standard';
 }
 
 export interface SearchResult {
@@ -84,7 +102,7 @@ export interface SearchResult {
 
 export interface WorkerRequest {
   requestId: number;
-  type: 'bestMove' | 'evaluate';
+  type: 'bestMove' | 'evaluate' | 'multiPv';
   fen: string;
   options?: SearchOptions;
 }
@@ -92,5 +110,6 @@ export interface WorkerRequest {
 export interface WorkerResponse {
   requestId: number;
   result?: SearchResult;
+  multiPvResult?: MultiPvResult;
   error?: string;
 }

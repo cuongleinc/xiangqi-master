@@ -7,6 +7,8 @@ import {
   BLACK_CHARIOT,
   BLACK_CANNON,
   BLACK_HORSE,
+  type MultiPvLine,
+  type MultiPvResult,
   type SearchOptions,
   type SearchResult,
 } from './types';
@@ -530,5 +532,71 @@ export function searchPosition(fen: string, options: SearchOptions = {}): Search
     nodes: ctx.nodes,
     nps: Math.round(ctx.nodes / elapsedSec),
     pv,
+  };
+}
+
+export function searchMultiPv(fen: string, options: SearchOptions = {}): MultiPvResult {
+  const k = Math.min(3, Math.max(1, options.multiPv ?? 3));
+  const movetimeMs = options.movetimeMs ?? 650;
+  const targetDepth = Math.min(options.maxDepth ?? 3, 3);
+
+  const board = parseFenFast(fen);
+  const legalMoves = generateLegalMovesFast(board);
+
+  if (legalMoves.length === 0) {
+    return {
+      lines: [],
+      depth: 0,
+      nodes: 0,
+      nps: 0,
+      engineSource: 'standard',
+    };
+  }
+
+  clearTT();
+  KILLERS.fill(0);
+  HISTORY.fill(0);
+
+  const ctx = new SearchContext(board, movetimeMs, options.historyFens);
+  const scored: Array<{ move: number; score: number }> = [];
+
+  for (let i = 0; i < legalMoves.length; i++) {
+    const m = legalMoves[i]!;
+    makeMoveFast(board, m);
+    const s = -ctx.negamax(targetDepth - 1, -INF, INF, 1, true);
+    unmakeMoveFast(board, m);
+    if (ctx.aborted && scored.length >= k) break;
+    scored.push({ move: m, score: s });
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  const top = scored.slice(0, k);
+  const lines: MultiPvLine[] = top.map((entry, idx) => {
+    const uci = moveToUci(entry.move);
+    let pv: string[] = [uci];
+    makeMoveFast(board, entry.move);
+    try {
+      const tail = extractPvFromTT(board, 4);
+      pv = [uci, ...tail];
+    } finally {
+      unmakeMoveFast(board, entry.move);
+    }
+
+    return {
+      rank: (idx + 1) as 1 | 2 | 3,
+      move: uci,
+      scoreRedCp: board.isRedTurn ? entry.score : -entry.score,
+      depth: targetDepth,
+      pv,
+    };
+  });
+
+  const elapsedSec = Math.max(0.001, (performance.now() - ctx.startTime) / 1000);
+  return {
+    lines,
+    depth: targetDepth,
+    nodes: ctx.nodes,
+    nps: Math.round(ctx.nodes / elapsedSec),
+    engineSource: 'standard',
   };
 }

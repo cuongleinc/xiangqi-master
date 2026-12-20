@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Color, MoveClassification } from '@repo/shared';
 import { useLocalPvpStore } from '../../stores/local-pvp.store';
+import { useReviewStore } from '../../stores/review.store';
 import { useSettingsStore } from '../../stores/settings.store';
 import { useUiStore } from '../../stores/ui.store';
 import { usePikafishStatus } from '../../hooks/usePikafishStatus';
@@ -516,6 +517,15 @@ export const LocalPvpArena: React.FC = () => {
                     ⇄ {t('pvp.rematchSwap')}
                   </button>
                 </div>
+                {moves.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => useReviewStore.getState().openReviewFromPvp()}
+                    className="w-full py-2 px-3 rounded-lg bg-brass/15 hover:bg-brass/25 border border-brass/50 text-brass-light text-xs font-bold transition-colors"
+                  >
+                    📊 {t('review.openCta')}
+                  </button>
+                )}
               </div>
             )}
 
@@ -573,6 +583,16 @@ export const LocalPvpArena: React.FC = () => {
                   }`}
                 >
                   {isClockPaused ? `▶ ${t('pvp.resumeClock')}` : `⏸ ${t('pvp.pauseClock')}`}
+                </button>
+              )}
+
+              {status === 'playing' && moves.length >= 2 && (
+                <button
+                  type="button"
+                  onClick={() => useReviewStore.getState().openReviewFromPvp()}
+                  className="w-full py-1.5 px-3 rounded-lg bg-ink-card hover:bg-ink-hover border border-ink-border hover:border-brass/40 text-xs font-semibold text-ivory-muted hover:text-brass-light transition-colors"
+                >
+                  📊 {t('review.openCtaShort')}
                 </button>
               )}
 

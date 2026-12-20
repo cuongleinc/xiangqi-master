@@ -10,6 +10,7 @@ import {
   TIME_CONTROL_PRESETS,
 } from '../../stores/local-pvp.store';
 import { useEndgameStore } from '../../stores/endgame.store';
+import { useSandboxStore } from '../../stores/sandbox.store';
 import { useSettingsStore } from '../../stores/settings.store';
 import { usePikafishStatus } from '../../hooks/usePikafishStatus';
 import { isPremiumDifficulty } from '../../engine/engine-client';
@@ -314,6 +315,15 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
               <span className="text-ink-border">·</span>
               <span className="font-mono font-bold text-brass-light">{levelsCleared}/6</span>
             </div>
+
+            <button
+              type="button"
+              onClick={() => useSandboxStore.getState().openSandbox()}
+              className="px-3 py-1.5 rounded-full bg-brass/15 hover:bg-brass/25 border border-brass/50 text-brass-light text-xs font-semibold transition-all shadow-sm flex items-center gap-1.5"
+            >
+              <span>🧩</span>
+              <span>{t('nav.sandbox')}</span>
+            </button>
 
             {hasSavedGame && (
               <button

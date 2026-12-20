@@ -8,6 +8,8 @@ import { usePuzzleStore } from '../../stores/puzzle.store';
 import { useOpeningStore } from '../../stores/opening.store';
 import { useLocalPvpStore } from '../../stores/local-pvp.store';
 import { useEndgameStore } from '../../stores/endgame.store';
+import { useReviewStore } from '../../stores/review.store';
+import { useSandboxStore } from '../../stores/sandbox.store';
 import { useUiStore, type LobbyTab } from '../../stores/ui.store';
 
 interface ModeNavProps {
@@ -42,25 +44,40 @@ export const ModeNav: React.FC<ModeNavProps> = ({ compact = false }) => {
   const openEndgameMode = useEndgameStore((s) => s.openEndgameMode);
   const closeEndgameMode = useEndgameStore((s) => s.closeEndgameMode);
 
+  const isReviewOpen = useReviewStore((s) => s.isOpen);
+  const closeReview = useReviewStore((s) => s.closeReview);
+
+  const isSandboxOpen = useSandboxStore((s) => s.isOpen);
+  const openSandbox = useSandboxStore((s) => s.openSandbox);
+  const closeSandbox = useSandboxStore((s) => s.closeSandbox);
+
   const lobbyTab = useUiStore((s) => s.lobbyTab);
   const setLobbyTab = useUiStore((s) => s.setLobbyTab);
   const showConfirm = useUiStore((s) => s.showConfirm);
   const closeDialog = useUiStore((s) => s.closeDialog);
 
   const isInLobby =
-    !gameId && !isPuzzleOpen && !isOpeningOpen && !isLocalPvpOpen && !isEndgameOpen;
+    !gameId &&
+    !isPuzzleOpen &&
+    !isOpeningOpen &&
+    !isLocalPvpOpen &&
+    !isEndgameOpen &&
+    !isReviewOpen &&
+    !isSandboxOpen;
 
-  const activeMode: LobbyTab = isPuzzleOpen
-    ? 'puzzles'
-    : isOpeningOpen
-      ? 'openings'
-      : isLocalPvpOpen
-        ? 'pvp'
-        : isEndgameOpen
-          ? 'endgames'
-          : gameId
-            ? 'levels'
-            : lobbyTab;
+  const activeMode: LobbyTab | 'sandbox' = isSandboxOpen
+    ? 'sandbox'
+    : isPuzzleOpen
+      ? 'puzzles'
+      : isOpeningOpen
+        ? 'openings'
+        : isLocalPvpOpen
+          ? 'pvp'
+          : isEndgameOpen
+            ? 'endgames'
+            : gameId
+              ? 'levels'
+              : lobbyTab;
 
   const runWithActiveMatchGuard = (action: () => void) => {
     const hasActivePvc =
@@ -69,6 +86,8 @@ export const ModeNav: React.FC<ModeNavProps> = ({ compact = false }) => {
       !isOpeningOpen &&
       !isLocalPvpOpen &&
       !isEndgameOpen &&
+      !isReviewOpen &&
+      !isSandboxOpen &&
       status === 'playing' &&
       moveCount > 0;
     const hasActivePvp =
@@ -84,6 +103,8 @@ export const ModeNav: React.FC<ModeNavProps> = ({ compact = false }) => {
   };
 
   const closeAllArenas = () => {
+    if (isReviewOpen) closeReview();
+    if (isSandboxOpen) closeSandbox();
     if (isPuzzleOpen) closePuzzleMode();
     if (isOpeningOpen) closeOpeningStudy();
     if (isLocalPvpOpen) closeLocalPvp();
@@ -124,6 +145,8 @@ export const ModeNav: React.FC<ModeNavProps> = ({ compact = false }) => {
     }
     if (isPuzzleOpen) return;
     runWithActiveMatchGuard(() => {
+      if (isReviewOpen) closeReview();
+      if (isSandboxOpen) closeSandbox();
       if (isOpeningOpen) closeOpeningStudy();
       if (isLocalPvpOpen) closeLocalPvp();
       if (isEndgameOpen) closeEndgameMode();
@@ -139,6 +162,8 @@ export const ModeNav: React.FC<ModeNavProps> = ({ compact = false }) => {
     }
     if (isOpeningOpen) return;
     runWithActiveMatchGuard(() => {
+      if (isReviewOpen) closeReview();
+      if (isSandboxOpen) closeSandbox();
       if (isPuzzleOpen) closePuzzleMode();
       if (isLocalPvpOpen) closeLocalPvp();
       if (isEndgameOpen) closeEndgameMode();
@@ -154,10 +179,25 @@ export const ModeNav: React.FC<ModeNavProps> = ({ compact = false }) => {
     }
     if (isEndgameOpen) return;
     runWithActiveMatchGuard(() => {
+      if (isReviewOpen) closeReview();
+      if (isSandboxOpen) closeSandbox();
       if (isPuzzleOpen) closePuzzleMode();
       if (isOpeningOpen) closeOpeningStudy();
       if (isLocalPvpOpen) closeLocalPvp();
       openEndgameMode();
+    });
+  };
+
+  const goSandbox = () => {
+    closeDialog();
+    if (isSandboxOpen) return;
+    runWithActiveMatchGuard(() => {
+      if (isReviewOpen) closeReview();
+      if (isPuzzleOpen) closePuzzleMode();
+      if (isOpeningOpen) closeOpeningStudy();
+      if (isLocalPvpOpen) closeLocalPvp();
+      if (isEndgameOpen) closeEndgameMode();
+      openSandbox();
     });
   };
 
@@ -281,6 +321,22 @@ export const ModeNav: React.FC<ModeNavProps> = ({ compact = false }) => {
             {clearedEndgameIds.length}/{XIANGQI_ENDGAMES.length}
           </span>
         )}
+      </button>
+
+      <button
+        type="button"
+        onClick={goSandbox}
+        aria-current={activeMode === 'sandbox' ? 'page' : undefined}
+        className={`${btnBase} ${
+          activeMode === 'sandbox'
+            ? 'bg-brass text-ink shadow-sm'
+            : 'text-ivory-muted hover:text-ivory hover:bg-ink-hover/60'
+        }`}
+      >
+        <span aria-hidden="true" className="font-brush text-sm leading-none">
+          局
+        </span>
+        <span>{t('nav.sandbox')}</span>
       </button>
     </nav>
   );

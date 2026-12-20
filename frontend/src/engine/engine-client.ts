@@ -1,7 +1,8 @@
-import { searchPosition } from './search';
+import { searchMultiPv, searchPosition } from './search';
 import { pikafishClient } from './pikafish-client';
 import type {
   EngineDifficulty,
+  MultiPvResult,
   SearchOptions,
   SearchResult,
   WorkerRequest,
@@ -9,9 +10,9 @@ import type {
 } from './types';
 
 interface PendingJob {
-  resolve: (res: SearchResult) => void;
+  resolve: (res: SearchResult | MultiPvResult) => void;
   reject: (err: Error) => void;
-  kind: 'bestMove' | 'evaluate';
+  kind: 'bestMove' | 'evaluate' | 'multiPv';
 }
 
 export function isPremiumDifficulty(difficulty: EngineDifficulty): boolean {
@@ -32,12 +33,14 @@ class ClientEngineManager {
         type: 'module',
       });
       this.worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
-        const { requestId, result, error } = event.data;
+        const { requestId, result, multiPvResult, error } = event.data;
         const job = this.pending.get(requestId);
         if (!job) return;
         this.pending.delete(requestId);
         if (error) {
           job.reject(new Error(error));
+        } else if (job.kind === 'multiPv' && multiPvResult) {
+          job.resolve({ ...multiPvResult, engineSource: 'standard' });
         } else if (result) {
           job.resolve({ ...result, engineSource: 'standard' });
         } else {
@@ -80,8 +83,42 @@ class ClientEngineManager {
 
     const requestId = this.nextRequestId++;
     return new Promise((resolve, reject) => {
-      this.pending.set(requestId, { resolve, reject, kind: type });
+      this.pending.set(requestId, {
+        resolve: resolve as (res: SearchResult | MultiPvResult) => void,
+        reject,
+        kind: type,
+      });
       const req: WorkerRequest = { requestId, type, fen, options };
+      worker.postMessage(req);
+    });
+  }
+
+  private runStandardMultiPvTask(
+    fen: string,
+    options?: SearchOptions,
+  ): Promise<MultiPvResult> {
+    const worker = this.ensureWorker();
+    if (!worker) {
+      return new Promise((resolve, reject) => {
+        setTimeout(() => {
+          try {
+            const res = searchMultiPv(fen, options);
+            resolve({ ...res, engineSource: 'standard' });
+          } catch (err) {
+            reject(err instanceof Error ? err : new Error(String(err)));
+          }
+        }, 0);
+      });
+    }
+
+    const requestId = this.nextRequestId++;
+    return new Promise((resolve, reject) => {
+      this.pending.set(requestId, {
+        resolve: resolve as (res: SearchResult | MultiPvResult) => void,
+        reject,
+        kind: 'multiPv',
+      });
+      const req: WorkerRequest = { requestId, type: 'multiPv', fen, options };
       worker.postMessage(req);
     });
   }
@@ -147,6 +184,26 @@ class ClientEngineManager {
       }
     }
     return this.runStandardTask('bestMove', fen, { movetimeMs: 750, maxDepth: 6 });
+  }
+
+  async analyzeMultiPv(
+    fen: string,
+    opts?: { multiPv?: number; movetimeMs?: number; preferPikafish?: boolean },
+  ): Promise<MultiPvResult> {
+    const multiPv = opts?.multiPv ?? 3;
+    const movetimeMs = opts?.movetimeMs ?? 900;
+    if (opts?.preferPikafish !== false && pikafishClient.isReady()) {
+      try {
+        return await pikafishClient.analyzeMultiPv(fen, { multiPv, movetimeMs });
+      } catch (err) {
+        if (err instanceof Error && err.message === 'Cancelled') throw err;
+      }
+    }
+    return this.runStandardMultiPvTask(fen, {
+      multiPv,
+      movetimeMs: Math.min(850, movetimeMs),
+      maxDepth: 3,
+    });
   }
 }
 

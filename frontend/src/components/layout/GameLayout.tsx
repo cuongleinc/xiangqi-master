@@ -45,7 +45,7 @@ export const GameLayout: React.FC = () => {
   const isViewingHistory = viewMoveIndex !== null && viewMoveIndex < moves.length;
   const displayedFen = useMemo(() => {
     if (!isViewingHistory) return fen;
-    if (viewMoveIndex === 0) return STARTING_FEN;
+    if (viewMoveIndex === 0) return moves[0]?.fenBefore ?? fen ?? STARTING_FEN;
     return moves[viewMoveIndex - 1]?.fenAfter ?? fen;
   }, [isViewingHistory, viewMoveIndex, moves, fen]);
 

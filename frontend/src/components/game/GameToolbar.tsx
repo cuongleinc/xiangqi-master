@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Color } from '@repo/shared';
 import { useGameStore } from '../../stores/game.store';
 import { useUiStore } from '../../stores/ui.store';
+import { useReviewStore } from '../../stores/review.store';
 
 export const GameToolbar: React.FC = () => {
   const { t } = useTranslation();
@@ -107,6 +108,21 @@ export const GameToolbar: React.FC = () => {
         </svg>
         <span>{t('game.resign')}</span>
       </button>
+
+      {/* Post-game / Live Review & Retry Mistakes */}
+      {moveCount >= 2 && (
+        <button
+          onClick={() => useReviewStore.getState().openReviewFromPvc()}
+          className={`col-span-2 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border text-xs font-semibold transition-all ${
+            status !== 'playing'
+              ? 'border-brass-light/65 bg-brass/20 text-brass-light hover:bg-brass/30'
+              : 'border-ink-border bg-ink-card text-ivory-muted hover:text-brass-light hover:border-brass/40'
+          }`}
+        >
+          <span>📊</span>
+          <span>{t('review.openCtaShort')}</span>
+        </button>
+      )}
     </div>
   );
 };

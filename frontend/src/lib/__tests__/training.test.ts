@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { GameManager, generateLegalMoves } from '@repo/xiangqi-core';
-import { STARTING_FEN, PieceCode } from '@repo/shared';
+import { STARTING_FEN, PieceCode, Color, MoveClassification } from '@repo/shared';
 import { XIANGQI_PUZZLES } from '../../data/puzzles';
 import { XIANGQI_OPENINGS, detectOpening } from '../../data/openings';
 import { XIANGQI_ENDGAMES } from '../../data/endgames';
@@ -10,6 +10,12 @@ import {
   PIECE_THEMES,
 } from '../../data/themes';
 import { explainMove } from '../move-explainer';
+import { buildGameReviewSummary } from '../game-review';
+import {
+  buildShareUrl,
+  parseSharedFenFromUrl,
+  validateCustomFen,
+} from '../fen-validator';
 
 describe('Tactical Puzzles (XIANGQI_PUZZLES)', () => {
   it('verifies all 12 puzzles have legal solutions ending in red_wins checkmate', () => {
@@ -164,5 +170,116 @@ describe('Atmosphere & Board/Piece Themes Registry', () => {
       expect(preset.name.en.length).toBeGreaterThan(2);
       expect(preset.name.zh.length).toBeGreaterThan(1);
     }
+  });
+});
+
+describe('Board Editor FEN Validator & Share URL (fen-validator)', () => {
+  it('accepts STARTING_FEN, valid endgame FEN, and normalizes Pikafish N/B letters', () => {
+    expect(validateCustomFen(STARTING_FEN).valid).toBe(true);
+    expect(validateCustomFen(XIANGQI_ENDGAMES[0]!.fen).valid).toBe(true);
+
+    // Pikafish notation with N/n and B/b and WXF side 'r'
+    const pfFen = 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR r - - 0 1';
+    const res = validateCustomFen(pfFen);
+    expect(res.valid).toBe(true);
+    expect(res.normalizedFen).toContain('RHEAKAEHR');
+    expect(res.normalizedFen).toContain(' w ');
+  });
+
+  it('rejects missing king, flying generals, illegal elephant/advisor/soldier squares, and opponent in check', () => {
+    // Missing Red King
+    expect(validateCustomFen('4k4/9/9/9/9/9/9/9/9/9 w - - 0 1').errors).toContain(
+      'missing_red_king',
+    );
+    // Flying generals
+    expect(validateCustomFen('4k4/9/9/9/9/9/9/9/9/4K4 w - - 0 1').errors).toContain(
+      'flying_generals',
+    );
+    // Illegal elephant crossed river
+    expect(validateCustomFen('4k4/9/9/9/9/4E4/9/9/9/3K5 w - - 0 1').errors).toContain(
+      'illegal_elephant_square',
+    );
+    // Illegal advisor outside palace
+    expect(validateCustomFen('4k4/9/9/9/9/9/9/9/9/A2K5 w - - 0 1').errors).toContain(
+      'illegal_advisor_square',
+    );
+    // Illegal Red soldier behind rank 3
+    expect(validateCustomFen('4k4/9/9/9/9/9/9/9/P8/3K5 w - - 0 1').errors).toContain(
+      'illegal_soldier_square',
+    );
+    // Opponent (Black) already in check when it is Red's turn
+    expect(validateCustomFen('4k4/9/9/9/9/9/9/9/4R4/3K5 w - - 0 1').errors).toContain(
+      'opponent_in_check',
+    );
+  });
+
+  it('round-trips valid FEN through share URL query parameter and rejects invalid ones', () => {
+    const url = buildShareUrl(STARTING_FEN);
+    const search = url.slice(url.indexOf('?'));
+    expect(parseSharedFenFromUrl(search)).toBe(STARTING_FEN);
+    expect(parseSharedFenFromUrl('?fen=invalid-fen')).toBeNull();
+    expect(parseSharedFenFromUrl('?fen=4k4/9/9/9/9/9/9/9/9/4K4%20w')).toBeNull();
+  });
+});
+
+describe('Game Review Summary Builder (game-review)', () => {
+  it('computes accuracy, classification counts, eval curve, and sorts mistakes by severity', () => {
+    const summary = buildGameReviewSummary([
+      {
+        moveNumber: 1,
+        side: Color.RED,
+        uci: 'h2e2',
+        fenBefore: STARTING_FEN,
+        fenAfter: STARTING_FEN,
+        evaluationBefore: 10,
+        evaluationAfter: 25,
+        bestMoveBefore: 'h2e2',
+        classification: MoveClassification.BEST,
+        isCheck: false,
+        isCapture: false,
+      },
+      {
+        moveNumber: 2,
+        side: Color.BLACK,
+        uci: 'h9g7',
+        fenBefore: STARTING_FEN,
+        fenAfter: STARTING_FEN,
+        evaluationBefore: 25,
+        evaluationAfter: 145,
+        bestMoveBefore: 'h7e7',
+        classification: MoveClassification.INACCURACY,
+        isCheck: false,
+        isCapture: false,
+      },
+      {
+        moveNumber: 3,
+        side: Color.RED,
+        uci: 'h2h9',
+        fenBefore: STARTING_FEN,
+        fenAfter: STARTING_FEN,
+        evaluationBefore: 145,
+        evaluationAfter: -310,
+        bestMoveBefore: 'h0g2',
+        classification: MoveClassification.BLUNDER,
+        isCheck: false,
+        isCapture: true,
+      },
+    ]);
+
+    expect(summary.evalPoints.length).toBe(4);
+    expect(summary.evalPoints[0]!.scoreRedCp).toBe(10);
+    expect(summary.evalPoints[3]!.scoreRedCp).toBe(-310);
+
+    expect(summary.red.counted).toBe(2);
+    expect(summary.red.counts[MoveClassification.BEST]).toBe(1);
+    expect(summary.red.counts[MoveClassification.BLUNDER]).toBe(1);
+    expect(summary.black.counted).toBe(1);
+    expect(summary.black.counts[MoveClassification.INACCURACY]).toBe(1);
+
+    expect(summary.mistakes.length).toBe(2);
+    expect(summary.mistakes[0]!.classification).toBe(MoveClassification.BLUNDER);
+    expect(summary.mistakes[0]!.cpLoss).toBe(455);
+    expect(summary.mistakes[1]!.classification).toBe(MoveClassification.INACCURACY);
+    expect(summary.mistakes[1]!.cpLoss).toBe(120);
   });
 });

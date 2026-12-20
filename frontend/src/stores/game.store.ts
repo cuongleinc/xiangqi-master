@@ -92,7 +92,13 @@ interface GameStoreState {
   hasSavedGame: boolean;
   justBeatNewLevel: boolean;
 
-  startNewGame: (difficulty: Difficulty, playerColor: Color, openingId?: string, maxPlies?: number) => void;
+  startNewGame: (
+    difficulty: Difficulty,
+    playerColor: Color,
+    openingId?: string,
+    maxPlies?: number,
+    customFen?: string,
+  ) => void;
   resumeSavedGame: () => void;
   makePlayerMove: (uci: string) => boolean;
   requestHint: () => Promise<{ from: [number, number]; to: [number, number]; uci: string } | null>;
@@ -338,12 +344,13 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   hasSavedGame: Boolean(loadSavedGame()),
   justBeatNewLevel: false,
 
-  startNewGame: (difficulty, playerColor, openingId, maxPlies) => {
+  startNewGame: (difficulty, playerColor, openingId, maxPlies, customFen) => {
     engineClient.resetWorker();
     useUiStore.getState().clearAllHighlights();
     useAnalysisStore.getState().clear();
 
-    activeManager = new GameManager(STARTING_FEN);
+    const baseFen = !openingId && customFen ? customFen : STARTING_FEN;
+    activeManager = new GameManager(baseFen);
     const initialMoves: MoveRecordData[] = [];
     if (openingId) {
       const opening = getOpeningById(openingId);

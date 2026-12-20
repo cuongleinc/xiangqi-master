@@ -13,6 +13,13 @@ import { useGameStore } from '../../stores/game.store';
 import { useSettingsStore } from '../../stores/settings.store';
 import { BOARD_THEMES, PIECE_THEMES } from '../../data/themes';
 
+export interface BoardMultiArrow {
+  from: [number, number];
+  to: [number, number];
+  rank: 1 | 2 | 3;
+  highlighted?: boolean;
+}
+
 interface BoardProps {
   fen: string | null;
   turn: Color;
@@ -23,6 +30,8 @@ interface BoardProps {
   playerColorOverride?: Color;
   onMove?: (uci: string) => void;
   rotateTopPieces?: boolean;
+  onSquareClick?: (row: number, col: number) => void;
+  multiArrows?: BoardMultiArrow[];
 }
 
 interface TrackedPiece {
@@ -42,6 +51,8 @@ export const Board: React.FC<BoardProps> = ({
   playerColorOverride,
   onMove,
   rotateTopPieces = false,
+  onSquareClick,
+  multiArrows,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [availWidth, setAvailWidth] = useState(640);
@@ -194,6 +205,10 @@ export const Board: React.FC<BoardProps> = ({
   }, [board]);
 
   const handleClick = (row: number, col: number) => {
+    if (onSquareClick) {
+      onSquareClick(row, col);
+      return;
+    }
     if (!fen || !interactive) return;
     clearHint();
     selectSquare(row, col, fen, turn, effectivePlayerColor, interactive);
@@ -206,6 +221,16 @@ export const Board: React.FC<BoardProps> = ({
       }
     }
   };
+
+  const sortedMultiArrows = useMemo(() => {
+    if (!multiArrows || multiArrows.length === 0) return [];
+    return [...multiArrows].sort((a, b) => {
+      if (Boolean(a.highlighted) !== Boolean(b.highlighted)) {
+        return a.highlighted ? 1 : -1;
+      }
+      return b.rank - a.rank;
+    });
+  }, [multiArrows]);
 
   return (
     <div
@@ -335,6 +360,23 @@ export const Board: React.FC<BoardProps> = ({
             />
           )}
 
+          {/* Render Multi-PV ranked arrows above pieces so short moves stay clearly visible */}
+          {sortedMultiArrows.map((arrow) => (
+            <HintHighlight
+              key={`pv-${arrow.rank}-${arrow.from[0]}${arrow.from[1]}-${arrow.to[0]}${arrow.to[1]}`}
+              fromRow={arrow.from[0]}
+              fromCol={arrow.from[1]}
+              toRow={arrow.to[0]}
+              toCol={arrow.to[1]}
+              cellSize={cellSize}
+              padding={padding}
+              flipped={flipped}
+              variant={`pv${arrow.rank}`}
+              label={String(arrow.rank)}
+              highlighted={arrow.highlighted}
+            />
+          ))}
+
           {/* Hit targets */}
           {Array.from({ length: 10 }, (_, r) =>
             Array.from({ length: 9 }, (_, c) => (
@@ -345,7 +387,7 @@ export const Board: React.FC<BoardProps> = ({
                 width={cellSize * 0.96}
                 height={cellSize * 0.96}
                 fill="transparent"
-                style={{ cursor: interactive ? 'pointer' : 'default' }}
+                style={{ cursor: interactive || Boolean(onSquareClick) ? 'pointer' : 'default' }}
                 onClick={() => handleClick(r, c)}
               />
             )),

@@ -5,13 +5,18 @@ import { usePuzzleStore } from './stores/puzzle.store';
 import { useOpeningStore } from './stores/opening.store';
 import { useLocalPvpStore } from './stores/local-pvp.store';
 import { useEndgameStore } from './stores/endgame.store';
+import { useReviewStore } from './stores/review.store';
+import { useSandboxStore } from './stores/sandbox.store';
 import { useSettingsStore } from './stores/settings.store';
+import { parseSharedFenFromUrl } from './lib/fen-validator';
 import { Header } from './components/layout/Header';
 import { GameLayout } from './components/layout/GameLayout';
 import { PuzzleArena } from './components/puzzle/PuzzleArena';
 import { OpeningArena } from './components/opening/OpeningArena';
 import { LocalPvpArena } from './components/pvp/LocalPvpArena';
 import { EndgameArena } from './components/endgame/EndgameArena';
+import { GameReviewArena } from './components/review/GameReviewArena';
+import { SandboxArena } from './components/sandbox/SandboxArena';
 import { NewGameDialog } from './components/game/NewGameDialog';
 import { GameOverDialog } from './components/game/GameOverDialog';
 import { AboutDialog } from './components/layout/AboutDialog';
@@ -27,8 +32,18 @@ const App: React.FC = () => {
   const isOpeningOpen = useOpeningStore((s) => s.isOpen);
   const isLocalPvpOpen = useLocalPvpStore((s) => s.isOpen);
   const isEndgameOpen = useEndgameStore((s) => s.isOpen);
+  const isReviewOpen = useReviewStore((s) => s.isOpen);
+  const isSandboxOpen = useSandboxStore((s) => s.isOpen);
   const atmosphere = useSettingsStore((s) => s.atmosphere);
   const [dismissedGameOverId, setDismissedGameOverId] = useState<string | null>(null);
+
+  // Hydrate shared ?fen= link directly into the Board Editor / Multi-PV Studio
+  useEffect(() => {
+    const sharedFen = parseSharedFenFromUrl(window.location.search);
+    if (sharedFen) {
+      useSandboxStore.getState().openSandbox(sharedFen, 'analyze');
+    }
+  }, []);
 
   // Apply global stage atmosphere preset
   useEffect(() => {
@@ -48,6 +63,28 @@ const App: React.FC = () => {
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
   }, [gameId, status, moveCount]);
+
+  if (isReviewOpen) {
+    return (
+      <>
+        <BackgroundMusic screen="main" />
+        <GameReviewArena />
+        {activeDialog === 'about' && <AboutDialog />}
+        <ConfirmDialog />
+      </>
+    );
+  }
+
+  if (isSandboxOpen) {
+    return (
+      <>
+        <BackgroundMusic screen="main" />
+        <SandboxArena />
+        {activeDialog === 'about' && <AboutDialog />}
+        <ConfirmDialog />
+      </>
+    );
+  }
 
   if (isPuzzleOpen) {
     return (
