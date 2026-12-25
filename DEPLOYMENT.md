@@ -1,58 +1,58 @@
-# Xiangqi Master — Cloudflare Workers + R2 Deployment Guide
+# Xiangqi Master — Deployment Guide
 
-> **100% Free · Zero Local Server · Zero VPS · Zero Docker**
+> **Zero Local Server · Zero VPS · Zero Docker**
 
-Xiangqi Master uses a **Hybrid Browser AI Architecture** hosted completely on Cloudflare's Free Tier:
+Xiangqi Master uses a **Hybrid In-Browser AI Architecture** deployed as static assets alongside an edge worker that sets the required Cross-Origin Isolation headers (`COOP`/`COEP`) and serves the Pikafish NNUE weights:
 - **Standard Levels (Lv.1–Lv.4)**: Built-in TypeScript Web Worker AI (~17 KB), instant load.
-- **✦ PREMIUM Levels (Lv.5–Lv.6)**: Mainline **Pikafish NNUE WebAssembly** (`pikafish.wasm` ~647 KB + `pikafish.nnue` ~50 MB) running multi-threaded (`pthreads` + `SIMD128`) directly in the user's browser, with the NNUE weights served from **Cloudflare R2 Free Tier** (`/r2/pikafish.nnue`) and cached offline via Cache API.
+- **✦ PREMIUM Levels (Lv.5–Lv.6)**: Mainline **Pikafish NNUE WebAssembly** (`pikafish.wasm` ~647 KB + `pikafish.nnue` ~50 MB) running multi-threaded (`pthreads` + `SIMD128`) directly in the browser, with the NNUE weights streamed from object storage (`/r2/pikafish.nnue`) and cached offline via the Cache API.
 
 ---
 
-## 1. Kiến trúc triển khai
+## 1. Deployment Architecture
 
 ```
-Trình duyệt (Cross-Origin Isolated: COOP/COEP)
+Browser (Cross-Origin Isolated: COOP/COEP)
   ├── React UI + @repo/xiangqi-core
-  ├── Lv.1–Lv.4 (Standard): Web Worker AI (17 KB)
-  └── Lv.5–Lv.6 (✦ PREMIUM): Pikafish WASM + Cache API (tải 1 lần ~50 MB)
+  ├── Lv.1–Lv.4 (Standard): Web Worker AI (~17 KB)
+  └── Lv.5–Lv.6 (✦ PREMIUM): Pikafish WASM + Cache API (one-time ~50 MB download)
          ▲
          │ HTTPS
          ▼
-Cloudflare Worker (worker/index.ts)
-  ├── /*              ──▶ Workers Static Assets (frontend/dist, Free unlimited)
-  └── /r2/pikafish.nnue ──▶ Cloudflare R2 Bucket (`xiangqi-nnue`, 10 GB Free, 0 egress fee)
+Edge Worker (worker/index.ts)
+  ├── /*                 ──▶ Static Assets (frontend/dist)
+  └── /r2/pikafish.nnue  ──▶ Object Storage Bucket (configured in wrangler.toml)
 ```
 
 ---
 
-## 2. Thiết lập Cloudflare R2 (Làm 1 lần duy nhất)
+## 2. One-Time Object Storage Setup
 
-1. Mở [Cloudflare Dashboard](https://dash.cloudflare.com/) → chọn **R2 Object Storage** → bấm **Enable / Activate R2** (gói Free 10 GB/tháng, miễn phí băng thông tải ra — Cloudflare yêu cầu xác nhận bật R2 lần đầu trên dashboard).
-2. Đăng nhập Wrangler (nếu chưa):
+1. Enable object storage (R2) in your own hosting dashboard.
+2. Authenticate the CLI locally:
    ```bash
    npx wrangler login
    ```
-3. Chạy lệnh tạo bucket `xiangqi-nnue` và upload `pikafish.nnue` (~50 MB):
+3. Configure your worker name and bucket name in `wrangler.toml`, then upload `pikafish.nnue` (~50 MB):
    ```bash
    pnpm run r2:setup
    ```
 
 ---
 
-## 3. Deploy bằng 1 lệnh từ máy local
+## 3. Production Build & Deploy
 
 ```bash
 pnpm run deploy
 ```
 
-Lệnh này tự động build `@repo/shared`, `@repo/xiangqi-core`, `@repo/web` (`frontend/dist`) và chạy `npx wrangler deploy` (upload `worker/index.ts` + static assets + R2 binding theo [wrangler.toml](./wrangler.toml)).
+This builds `@repo/shared`, `@repo/xiangqi-core`, and `@repo/web` (`frontend/dist`), then deploys `worker/index.ts` and the static assets using your local `wrangler.toml` configuration.
 
-### Kiểm tra local
+### Local Verification
 
 ```bash
-# Dev server (tự phục vụ .pikafish-assets/pikafish.nnue tại /r2/pikafish.nnue + COOP/COEP headers)
+# Local dev server (serves .pikafish-assets/pikafish.nnue at /r2/pikafish.nnue with COOP/COEP headers)
 pnpm dev
 
-# Dry-run kiểm tra Worker + Assets + R2 binding
+# Dry-run build & deployment check
 pnpm run build:web && npx wrangler deploy --dry-run
 ```
