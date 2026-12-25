@@ -117,6 +117,12 @@ const zh = {
       endgamesDesc: '挑戰 10 大經典必勝殘局（單車勝單士、單馬擒王等），限步內與 Pikafish 真實對弈取勝。',
     },
     quickPlayBtn: '立即開始',
+    cardCta: {
+      choose: '選擇',
+      open: '開啟',
+    },
+    sandboxBarDesc: 'FEN 擺棋 · Pikafish 多變例分析 · 分享連結',
+    aiStartCta: '開始對弈',
   },
   puzzles: {
     arenaTitle: '經典殺法與殘局訓練',

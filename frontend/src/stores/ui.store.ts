@@ -14,6 +14,7 @@ export type LobbyTab = 'levels' | 'pvp' | 'puzzles' | 'openings' | 'endgames';
 
 interface UiStoreState {
   lobbyTab: LobbyTab;
+  openModalMode: LobbyTab | null;
   selectedSquare: [number, number] | null;
   legalMoves: [number, number][];
   hintMove: { from: [number, number]; to: [number, number] } | null;
@@ -23,6 +24,8 @@ interface UiStoreState {
   confirmCallback: (() => void) | null;
 
   setLobbyTab: (tab: LobbyTab) => void;
+  openModeModal: (mode: LobbyTab) => void;
+  closeModeModal: () => void;
   selectSquare: (
     row: number,
     col: number,
@@ -44,6 +47,7 @@ interface UiStoreState {
 
 export const useUiStore = create<UiStoreState>((set, get) => ({
   lobbyTab: 'levels',
+  openModalMode: null,
   selectedSquare: null,
   legalMoves: [],
   hintMove: null,
@@ -53,6 +57,8 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   confirmCallback: null,
 
   setLobbyTab: (tab) => set({ lobbyTab: tab }),
+  openModeModal: (mode) => set({ openModalMode: mode, lobbyTab: mode }),
+  closeModeModal: () => set({ openModalMode: null }),
 
   selectSquare: (row, col, fen, turn, playerColor, interactive) => {
     if (!fen || !interactive || turn !== playerColor) return;

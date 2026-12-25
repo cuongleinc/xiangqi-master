@@ -14,6 +14,7 @@ export const Header: React.FC = () => {
   const openDialog = useUiStore((s) => s.openDialog);
   const showConfirm = useUiStore((s) => s.showConfirm);
   const setLobbyTab = useUiStore((s) => s.setLobbyTab);
+  const closeModeModal = useUiStore((s) => s.closeModeModal);
   const difficulty = useGameStore((s) => s.difficulty);
   const status = useGameStore((s) => s.status);
   const moveCount = useGameStore((s) => s.moveCount);
@@ -31,6 +32,7 @@ export const Header: React.FC = () => {
 
   const handleBackLobby = () => {
     const goBack = () => {
+      closeModeModal();
       setLobbyTab('levels');
       returnToLobby();
     };

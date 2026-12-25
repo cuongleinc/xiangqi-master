@@ -117,6 +117,12 @@ const en = {
       endgamesDesc: 'Convert 10 classic winning endgames (Rook vs Advisor, Single Horse, Twin Rooks...) live against Pikafish NNUE.',
     },
     quickPlayBtn: 'Play Now',
+    cardCta: {
+      choose: 'Select',
+      open: 'Open',
+    },
+    sandboxBarDesc: 'FEN Board Editor · Pikafish Multi-PV · Shareable Link',
+    aiStartCta: 'Start AI Match',
   },
   puzzles: {
     arenaTitle: 'Tactical Endgame & Mate Puzzles',

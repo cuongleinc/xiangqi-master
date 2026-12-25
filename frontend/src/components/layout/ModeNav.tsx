@@ -53,6 +53,8 @@ export const ModeNav: React.FC<ModeNavProps> = ({ compact = false }) => {
 
   const lobbyTab = useUiStore((s) => s.lobbyTab);
   const setLobbyTab = useUiStore((s) => s.setLobbyTab);
+  const openModeModal = useUiStore((s) => s.openModeModal);
+  const closeModeModal = useUiStore((s) => s.closeModeModal);
   const showConfirm = useUiStore((s) => s.showConfirm);
   const closeDialog = useUiStore((s) => s.closeDialog);
 
@@ -103,6 +105,7 @@ export const ModeNav: React.FC<ModeNavProps> = ({ compact = false }) => {
   };
 
   const closeAllArenas = () => {
+    closeModeModal();
     if (isReviewOpen) closeReview();
     if (isSandboxOpen) closeSandbox();
     if (isPuzzleOpen) closePuzzleMode();
@@ -127,7 +130,7 @@ export const ModeNav: React.FC<ModeNavProps> = ({ compact = false }) => {
   const goPvp = () => {
     closeDialog();
     if (isInLobby) {
-      setLobbyTab('pvp');
+      openModeModal('pvp');
       return;
     }
     if (isLocalPvpOpen) return;
@@ -140,11 +143,12 @@ export const ModeNav: React.FC<ModeNavProps> = ({ compact = false }) => {
   const goPuzzles = () => {
     closeDialog();
     if (isInLobby) {
-      setLobbyTab('puzzles');
+      openModeModal('puzzles');
       return;
     }
     if (isPuzzleOpen) return;
     runWithActiveMatchGuard(() => {
+      closeModeModal();
       if (isReviewOpen) closeReview();
       if (isSandboxOpen) closeSandbox();
       if (isOpeningOpen) closeOpeningStudy();
@@ -157,11 +161,12 @@ export const ModeNav: React.FC<ModeNavProps> = ({ compact = false }) => {
   const goOpenings = () => {
     closeDialog();
     if (isInLobby) {
-      setLobbyTab('openings');
+      openModeModal('openings');
       return;
     }
     if (isOpeningOpen) return;
     runWithActiveMatchGuard(() => {
+      closeModeModal();
       if (isReviewOpen) closeReview();
       if (isSandboxOpen) closeSandbox();
       if (isPuzzleOpen) closePuzzleMode();
@@ -174,11 +179,12 @@ export const ModeNav: React.FC<ModeNavProps> = ({ compact = false }) => {
   const goEndgames = () => {
     closeDialog();
     if (isInLobby) {
-      setLobbyTab('endgames');
+      openModeModal('endgames');
       return;
     }
     if (isEndgameOpen) return;
     runWithActiveMatchGuard(() => {
+      closeModeModal();
       if (isReviewOpen) closeReview();
       if (isSandboxOpen) closeSandbox();
       if (isPuzzleOpen) closePuzzleMode();
@@ -192,6 +198,7 @@ export const ModeNav: React.FC<ModeNavProps> = ({ compact = false }) => {
     closeDialog();
     if (isSandboxOpen) return;
     runWithActiveMatchGuard(() => {
+      closeModeModal();
       if (isReviewOpen) closeReview();
       if (isPuzzleOpen) closePuzzleMode();
       if (isOpeningOpen) closeOpeningStudy();

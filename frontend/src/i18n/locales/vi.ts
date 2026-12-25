@@ -117,6 +117,12 @@ const vi = {
       endgamesDesc: 'Cầm 10 thế cờ tàn kinh điển (Đơn Xe, Đơn Mã, Song Xe, Xe Tốt...) đấu thực chiến dứt điểm với Pikafish NNUE.',
     },
     quickPlayBtn: 'Vào chơi ngay',
+    cardCta: {
+      choose: 'Chọn',
+      open: 'Mở',
+    },
+    sandboxBarDesc: 'Dựng thế FEN · Pikafish Multi-PV · Chia sẻ link',
+    aiStartCta: 'Bắt đầu đấu AI',
   },
   puzzles: {
     arenaTitle: 'Luyện Cờ Thế & Sát Chiêu',
