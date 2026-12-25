@@ -2,9 +2,7 @@
   "references": [
     { "path": "packages/shared" },
     { "path": "packages/xiangqi-core" },
-    { "path": "packages/engine-client" },
-    { "path": "frontend" },
-    { "path": "backend" }
+    { "path": "frontend" }
   ],
   "files": []
 }
