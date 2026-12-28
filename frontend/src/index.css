@@ -141,3 +141,89 @@
     inset 0 1px 0 rgba(244, 236, 224, 0.07),
     0 10px 28px -12px rgba(0, 0, 0, 0.7);
 }
+
+/* ─── 3D Battlefield Per-Unit Combat Skill Choreography ─── */
+@keyframes b3dAtkThrust {
+  0% { transform: translate(0, 0) scale(1); filter: brightness(1); }
+  22% { transform: translate(calc(var(--atk-x, 0px) * -0.45), calc(var(--atk-y, 0px) * -0.45)) scale(1.04); }
+  40% { transform: translate(calc(var(--atk-x, 0px) * 1.15), calc(var(--atk-y, 0px) * 1.15)) scale(1.12); filter: brightness(1.38) drop-shadow(0 0 14px rgba(253, 224, 71, 0.95)); }
+  58% { transform: translate(calc(var(--atk-x, 0px) * 0.2), calc(var(--atk-y, 0px) * 0.2)) scale(1.06); }
+  74% { transform: translate(calc(var(--atk-x, 0px) * 1.05), calc(var(--atk-y, 0px) * 1.05)) scale(1.1); filter: brightness(1.32); }
+  100% { transform: translate(0, 0) scale(1); filter: brightness(1); }
+}
+
+@keyframes b3dAtkSlash {
+  0% { transform: translate(0, 0) rotate(0deg) scale(1); filter: brightness(1); }
+  24% { transform: translate(calc(var(--atk-x, 0px) * -0.35), calc(var(--atk-y, 0px) * -0.35)) rotate(-12deg) scale(1.08); }
+  46% { transform: translate(calc(var(--atk-x, 0px) * 0.95), calc(var(--atk-y, 0px) * 0.95)) rotate(11deg) scale(1.14); filter: brightness(1.4) drop-shadow(0 0 16px rgba(226, 232, 240, 0.95)); }
+  100% { transform: translate(0, 0) rotate(0deg) scale(1); filter: brightness(1); }
+}
+
+@keyframes b3dAtkLeap {
+  0% { transform: translate(0, 0) scale(1); filter: brightness(1); }
+  32% { transform: translate(calc(var(--atk-x, 0px) * -0.3), -26px) rotate(-6deg) scale(1.18); filter: brightness(1.38) drop-shadow(0 18px 18px rgba(0, 0, 0, 0.55)); }
+  52% { transform: translate(calc(var(--atk-x, 0px) * 0.9), 2px) rotate(5deg) scale(1.12); filter: brightness(1.45) drop-shadow(0 0 18px rgba(56, 189, 248, 0.95)); }
+  100% { transform: translate(0, 0) scale(1); filter: brightness(1); }
+}
+
+@keyframes b3dAtkRam {
+  0% { transform: translate(0, 0) scale(1); filter: brightness(1); }
+  20% { transform: translate(calc(var(--atk-x, 0px) * -0.6), calc(var(--atk-y, 0px) * -0.6)) scale(1.05); }
+  48% { transform: translate(calc(var(--atk-x, 0px) * 1.25), calc(var(--atk-y, 0px) * 1.25)) scale(1.16); filter: brightness(1.42) drop-shadow(0 0 18px rgba(251, 146, 60, 0.95)); }
+  100% { transform: translate(0, 0) scale(1); filter: brightness(1); }
+}
+
+@keyframes b3dAtkStomp {
+  0% { transform: translate(0, 0) scale(1); filter: brightness(1); }
+  34% { transform: translate(0, -22px) scale(1.2); filter: brightness(1.25); }
+  50% { transform: translate(0, 5px) scale(1.18, 0.9); filter: brightness(1.42) drop-shadow(0 0 18px rgba(245, 158, 11, 0.95)); }
+  72% { transform: translate(0, -3px) scale(1.04); }
+  100% { transform: translate(0, 0) scale(1); filter: brightness(1); }
+}
+
+@keyframes b3dAtkRecoil {
+  0% { transform: translate(0, 0) scale(1); filter: brightness(1); }
+  14% { transform: translate(calc(var(--atk-x, 0px) * -0.95), calc(var(--atk-y, 0px) * -0.95)) scale(1.08); filter: brightness(1.55) drop-shadow(0 0 22px rgba(249, 115, 22, 1)); }
+  45% { transform: translate(calc(var(--atk-x, 0px) * -0.25), calc(var(--atk-y, 0px) * -0.25)) scale(1.02); }
+  100% { transform: translate(0, 0) scale(1); filter: brightness(1); }
+}
+
+@keyframes b3dAtkKing {
+  0% { transform: translate(0, 0) scale(1); filter: brightness(1); }
+  32% { transform: translate(0, -14px) scale(1.16); filter: brightness(1.48) drop-shadow(0 0 22px rgba(255, 224, 102, 1)); }
+  55% { transform: translate(0, -4px) scale(1.12); filter: brightness(1.38) drop-shadow(0 0 16px rgba(239, 68, 68, 0.9)); }
+  100% { transform: translate(0, 0) scale(1); filter: brightness(1); }
+}
+
+@keyframes b3dDefEliminate {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); filter: brightness(1); }
+  30% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); filter: brightness(1); }
+  42% { opacity: 1; transform: translate(calc(var(--kb-x, 0px) * 0.45), calc(var(--kb-y, 0px) * 0.45)) rotate(10deg) scale(1.08); filter: brightness(2.5) saturate(0.2) drop-shadow(0 0 18px rgba(239, 68, 68, 1)); }
+  74% { opacity: 0.72; transform: translate(calc(var(--kb-x, 0px) * 1.15), calc(var(--kb-y, 0px) * 1.15)) rotate(26deg) scale(0.76); filter: brightness(1.5) grayscale(0.45) blur(0.6px); }
+  100% { opacity: 0; transform: translate(calc(var(--kb-x, 0px) * 1.45), calc(var(--kb-y, 0px) * 1.45)) rotate(38deg) scale(0.35); filter: brightness(0.6) grayscale(1) blur(2.5px); }
+}
+
+@keyframes b3dDefCannonEliminate {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); filter: brightness(1); }
+  48% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); filter: brightness(1); }
+  58% { opacity: 1; transform: translate(0, -18px) rotate(-14deg) scale(1.16); filter: brightness(3.0) saturate(0.15) drop-shadow(0 0 26px rgba(255, 180, 40, 1)); }
+  82% { opacity: 0.55; transform: translate(calc(var(--kb-x, 0px) * 1.25), -28px) rotate(32deg) scale(0.68); filter: brightness(1.4) grayscale(0.7) blur(1.2px); }
+  100% { opacity: 0; transform: translate(calc(var(--kb-x, 0px) * 1.6), -12px) rotate(56deg) scale(0.25); filter: brightness(0.2) grayscale(1) blur(3px); }
+}
+
+@keyframes b3dDefeatMark {
+  0%, 28% { opacity: 0; transform: scale(1.8); }
+  40% { opacity: 1; transform: scale(0.95); }
+  100% { opacity: 0.9; transform: scale(1.1); }
+}
+
+.b3d-atk-thrust { animation: b3dAtkThrust 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.b3d-atk-slash { animation: b3dAtkSlash 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.b3d-atk-leap { animation: b3dAtkLeap 0.84s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.b3d-atk-ram { animation: b3dAtkRam 0.86s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.b3d-atk-stomp { animation: b3dAtkStomp 0.88s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.b3d-atk-recoil { animation: b3dAtkRecoil 0.76s ease-out forwards; }
+.b3d-atk-king { animation: b3dAtkKing 0.92s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.b3d-def-eliminate { animation: b3dDefEliminate 0.96s ease-out forwards; }
+.b3d-def-cannon-eliminate { animation: b3dDefCannonEliminate 1.12s ease-out forwards; }
+.b3d-defeat-mark { animation: b3dDefeatMark 0.96s ease-out forwards; }

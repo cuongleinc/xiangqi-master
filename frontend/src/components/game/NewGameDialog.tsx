@@ -289,15 +289,29 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
             </div>
           </div>
 
-          {hasSavedGame && (
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={resumeSavedGame}
-              className="px-3.5 py-1.5 rounded-full bg-cinnabar/20 hover:bg-cinnabar/35 border border-cinnabar/60 text-ivory text-xs font-semibold transition-all shadow-sm"
+              onClick={() => {
+                window.history.pushState({}, '', '/3d');
+                window.dispatchEvent(new Event('xiangqi:navigate'));
+              }}
+              className="px-3 py-1.5 rounded-full bg-amber/15 hover:bg-amber/25 border border-amber/55 text-amber text-xs font-semibold transition-all shadow-sm flex items-center gap-1.5"
             >
-              ↺ {t('lobby.resumeGame')}
+              <span>⚔</span>
+              <span>Sa Bàn 3D (Beta)</span>
             </button>
-          )}
+
+            {hasSavedGame && (
+              <button
+                type="button"
+                onClick={resumeSavedGame}
+                className="px-3.5 py-1.5 rounded-full bg-cinnabar/20 hover:bg-cinnabar/35 border border-cinnabar/60 text-ivory text-xs font-semibold transition-all shadow-sm"
+              >
+                ↺ {t('lobby.resumeGame')}
+              </button>
+            )}
+          </div>
         </section>
 
         {/* ─── 5 Illustrated Mode Launcher Cards (Click to Open Setup Modal) ─── */}

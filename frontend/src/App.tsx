@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { useGameStore } from './stores/game.store';
 import { useUiStore } from './stores/ui.store';
 import { usePuzzleStore } from './stores/puzzle.store';
@@ -23,7 +23,20 @@ import { AboutDialog } from './components/layout/AboutDialog';
 import { ConfirmDialog } from './components/layout/ConfirmDialog';
 import { BackgroundMusic } from './components/layout/BackgroundMusic';
 
+const Battlefield3DPage = React.lazy(
+  () => import('./components/battlefield3d/Battlefield3DPage'),
+);
+
+function is3dLabUrl(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.location.pathname === '/3d' ||
+    new URLSearchParams(window.location.search).get('view') === '3d'
+  );
+}
+
 const App: React.FC = () => {
+  const [is3dRoute, setIs3dRoute] = useState<boolean>(is3dLabUrl);
   const gameId = useGameStore((s) => s.gameId);
   const status = useGameStore((s) => s.status);
   const moveCount = useGameStore((s) => s.moveCount);
@@ -37,8 +50,20 @@ const App: React.FC = () => {
   const atmosphere = useSettingsStore((s) => s.atmosphere);
   const [dismissedGameOverId, setDismissedGameOverId] = useState<string | null>(null);
 
+  // Sync standalone /3d Battlefield route with browser history and internal navigation events
+  useEffect(() => {
+    const syncRoute = () => setIs3dRoute(is3dLabUrl());
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('xiangqi:navigate', syncRoute);
+    return () => {
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('xiangqi:navigate', syncRoute);
+    };
+  }, []);
+
   // Hydrate shared ?fen= link directly into the Board Editor / Multi-PV Studio
   useEffect(() => {
+    if (is3dLabUrl()) return;
     const sharedFen = parseSharedFenFromUrl(window.location.search);
     if (sharedFen) {
       useSandboxStore.getState().openSandbox(sharedFen, 'analyze');
@@ -63,6 +88,26 @@ const App: React.FC = () => {
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
   }, [gameId, status, moveCount]);
+
+  const handleExit3d = () => {
+    window.history.pushState({}, '', '/');
+    window.dispatchEvent(new Event('xiangqi:navigate'));
+  };
+
+  if (is3dRoute) {
+    return (
+      <Suspense
+        fallback={
+          <div className="h-[100dvh] w-full flex items-center justify-center bg-[#1A140E] text-brass-light font-display text-xl">
+            Đang tải Sa Bàn 3D…
+          </div>
+        }
+      >
+        <BackgroundMusic screen="main" />
+        <Battlefield3DPage onExitTo2d={handleExit3d} />
+      </Suspense>
+    );
+  }
 
   if (isReviewOpen) {
     return (
