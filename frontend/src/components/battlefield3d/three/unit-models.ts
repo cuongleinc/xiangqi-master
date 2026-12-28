@@ -955,12 +955,19 @@ export function createUnitRig(pieceCode: number, mats: MaterialLibrary): UnitRig
   root.add(visual);
 
   // Optional drop-in GLB hot-swap (zero overhead when manifest is empty)
+  let customGlbDispose: (() => void) | null = null;
+  let disposed = false;
   const modelKey = getUnitModelKey(isRed, skill);
-  tryLoadCustomGlb(modelKey).then((customModel) => {
-    if (!customModel || !visual.parent) return;
+  tryLoadCustomGlb(modelKey).then((loaded) => {
+    if (!loaded) return;
+    if (disposed || !visual.parent) {
+      loaded.dispose();
+      return;
+    }
     visual.remove(figurine);
-    customModel.position.y = 0.115;
-    visual.add(customModel);
+    loaded.group.position.y = 0.115;
+    visual.add(loaded.group);
+    customGlbDispose = loaded.dispose;
   });
 
   // Camera-facing Hanzi Medallion Plaque on pedestal rim for effortless readability from any 360° angle
@@ -1027,6 +1034,11 @@ export function createUnitRig(pieceCode: number, mats: MaterialLibrary): UnitRig
     skill,
     restVisualPos: visual.position.clone(),
     dispose() {
+      disposed = true;
+      if (customGlbDispose) {
+        customGlbDispose();
+        customGlbDispose = null;
+      }
       geometries.forEach((geo) => geo.dispose());
       localMaterials.forEach((m) => m.dispose());
       for (const b of parts.banners) {
