@@ -77,11 +77,11 @@ export const BattlefieldScene3D: React.FC = () => {
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x281e15);
-    scene.fog = new THREE.FogExp2(0x2e2116, 0.011);
+    scene.background = new THREE.Color(0x4a3525);
+    scene.fog = new THREE.FogExp2(0x4a3525, 0.0085);
 
-    // Subtle warm golden-hour gradient sky dome for cinema / orbit angles
-    const skyGeo = new THREE.SphereGeometry(55, 24, 16);
+    // Warm golden-hour sunset panorama sky dome
+    const skyGeo = new THREE.SphereGeometry(110, 32, 20);
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
@@ -96,12 +96,19 @@ export const BattlefieldScene3D: React.FC = () => {
       fragmentShader: /* glsl */ `
         varying vec3 vWorldPos;
         void main() {
-          float h = clamp((normalize(vWorldPos).y + 0.12) / 0.85, 0.0, 1.0);
-          vec3 horizon = vec3(0.32, 0.22, 0.14);
-          vec3 mid = vec3(0.19, 0.14, 0.11);
-          vec3 zenith = vec3(0.09, 0.10, 0.15);
-          vec3 col = mix(horizon, mid, smoothstep(0.0, 0.35, h));
-          col = mix(col, zenith, smoothstep(0.35, 1.0, h));
+          vec3 dir = normalize(vWorldPos);
+          float h = clamp((dir.y + 0.08) / 0.82, 0.0, 1.0);
+          vec3 horizon = vec3(0.66, 0.42, 0.24);
+          vec3 mid = vec3(0.28, 0.19, 0.17);
+          vec3 zenith = vec3(0.07, 0.09, 0.16);
+          vec3 col = mix(horizon, mid, smoothstep(0.0, 0.36, h));
+          col = mix(col, zenith, smoothstep(0.36, 1.0, h));
+
+          // Soft warm late-afternoon sun glow on the western horizon
+          vec3 sunDir = normalize(vec3(0.42, 0.22, -0.88));
+          float sunDot = max(0.0, dot(dir, sunDir));
+          col += vec3(0.95, 0.64, 0.28) * pow(sunDot, 10.0) * 0.45;
+          col += vec3(1.0, 0.90, 0.68) * pow(sunDot, 140.0) * 0.72;
           gl_FragColor = vec4(col, 1.0);
         }
       `,
@@ -116,7 +123,7 @@ export const BattlefieldScene3D: React.FC = () => {
       initialState.flipped,
       width / Math.max(1, height),
     );
-    const camera = new THREE.PerspectiveCamera(38, width / height, 0.2, 120);
+    const camera = new THREE.PerspectiveCamera(38, width / height, 0.2, 220);
     camera.position.copy(initialPose.position);
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -127,7 +134,7 @@ export const BattlefieldScene3D: React.FC = () => {
     controls.minPolarAngle = 0.12;
     controls.maxPolarAngle = Math.PI / 2.28;
     controls.minDistance = 8.5;
-    controls.maxDistance = 42;
+    controls.maxDistance = 60;
     controls.update();
 
     // Smooth camera transition state (canceled immediately if user grabs OrbitControls)
@@ -150,15 +157,15 @@ export const BattlefieldScene3D: React.FC = () => {
     scene.add(hemiLight);
 
     const sunLight = new THREE.DirectionalLight(0xffe6bd, 2.35);
-    sunLight.position.set(9.5, 16.5, 10.5);
+    sunLight.position.set(11.5, 18.5, 12.5);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
     sunLight.shadow.camera.near = 2;
-    sunLight.shadow.camera.far = 42;
-    sunLight.shadow.camera.left = -10.5;
-    sunLight.shadow.camera.right = 10.5;
-    sunLight.shadow.camera.top = 11.5;
-    sunLight.shadow.camera.bottom = -11.5;
+    sunLight.shadow.camera.far = 55;
+    sunLight.shadow.camera.left = -16;
+    sunLight.shadow.camera.right = 16;
+    sunLight.shadow.camera.top = 16;
+    sunLight.shadow.camera.bottom = -16;
     sunLight.shadow.bias = -0.0005;
     sunLight.shadow.normalBias = 0.025;
     scene.add(sunLight);
@@ -443,6 +450,7 @@ export const BattlefieldScene3D: React.FC = () => {
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      camTransition = null;
       const st = useBattlefield3dStore.getState();
       const pose = getCameraPresetPose(st.cameraPreset, st.flipped, w / h);
       camera.position.copy(pose.position);

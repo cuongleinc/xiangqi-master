@@ -50,32 +50,33 @@ const RIVER_FRAGMENT_SHADER = /* glsl */ `
 
   void main() {
     // Bank distance (0 at shores, 1 at deep river center)
-    float bankDist = smoothstep(0.0, 0.32, vUv.y) * smoothstep(1.0, 0.68, vUv.y);
+    float bankDist = smoothstep(0.0, 0.30, vUv.y) * smoothstep(1.0, 0.70, vUv.y);
 
-    vec2 uvFlow1 = vec2(vUv.x * 16.0 - uTime * 0.48, vUv.y * 5.0);
-    vec2 uvFlow2 = vec2(vUv.x * 24.0 - uTime * 0.72, vUv.y * 9.0 + sin(uTime * 0.6) * 0.25);
+    // Wide 96-unit river UV scaling so ripples stay crisp and natural across the whole valley
+    vec2 uvFlow1 = vec2(vUv.x * 78.0 - uTime * 0.62, vUv.y * 6.5);
+    vec2 uvFlow2 = vec2(vUv.x * 118.0 - uTime * 0.92, vUv.y * 11.0 + sin(uTime * 0.55) * 0.25);
 
     float w1 = noise(uvFlow1);
     float w2 = noise(uvFlow2);
-    float ripple = sin(vUv.x * 58.0 - uTime * 2.1 + w1 * 4.5) * 0.5 + 0.5;
-    float glint = pow(max(0.0, w1 * w2 * 1.35 + ripple * 0.28 - 0.58), 2.5);
+    float ripple = sin(vUv.x * 260.0 - uTime * 2.2 + w1 * 4.5) * 0.5 + 0.5;
+    float glint = pow(max(0.0, w1 * w2 * 1.38 + ripple * 0.28 - 0.57), 2.5);
 
-    vec3 shallowCol = vec3(0.32, 0.66, 0.64);
-    vec3 deepCol = vec3(0.09, 0.39, 0.48);
+    vec3 shallowCol = vec3(0.30, 0.68, 0.66);
+    vec3 deepCol = vec3(0.07, 0.35, 0.46);
     vec3 col = mix(shallowCol, deepCol, bankDist);
 
     // Subtle sunlit current streaks
-    col += vec3(0.24, 0.44, 0.42) * smoothstep(0.45, 0.85, w1) * 0.22;
+    col += vec3(0.24, 0.46, 0.44) * smoothstep(0.45, 0.85, w1) * 0.24;
     // Golden afternoon sun glints
-    col += vec3(1.0, 0.94, 0.74) * glint * 0.95;
+    col += vec3(1.0, 0.92, 0.70) * glint * 1.05;
 
     // Animated shoreline foam bands
-    float shoreNoise = noise(vec2(vUv.x * 22.0 - uTime * 0.25, vUv.y * 3.0));
-    float foamEdge = (1.0 - smoothstep(0.0, 0.13 + shoreNoise * 0.06, vUv.y)) +
-                     (1.0 - smoothstep(0.0, 0.13 + shoreNoise * 0.06, 1.0 - vUv.y));
-    col = mix(col, vec3(0.92, 0.97, 0.95), clamp(foamEdge * 0.68, 0.0, 0.78));
+    float shoreNoise = noise(vec2(vUv.x * 96.0 - uTime * 0.28, vUv.y * 3.0));
+    float foamEdge = (1.0 - smoothstep(0.0, 0.11 + shoreNoise * 0.055, vUv.y)) +
+                     (1.0 - smoothstep(0.0, 0.11 + shoreNoise * 0.055, 1.0 - vUv.y));
+    col = mix(col, vec3(0.92, 0.97, 0.95), clamp(foamEdge * 0.72, 0.0, 0.82));
 
-    gl_FragColor = vec4(col, 0.94);
+    gl_FragColor = vec4(col, 0.95);
   }
 `;
 
@@ -226,17 +227,17 @@ function buildXiangqiGrid(mats: MaterialLibrary): THREE.Group {
     }
   }
 
-  // River calligraphy decals floating gracefully above the flowing shader
+  // River calligraphy decals scaled to fit the grand widened Chu-Han River
   const chuTex = mats.getRiverLabelTexture('楚 河');
   const hanTex = mats.getRiverLabelTexture('漢 界');
   const labelMatL = new THREE.MeshBasicMaterial({ map: chuTex, transparent: true, depthWrite: false });
   const labelMatR = new THREE.MeshBasicMaterial({ map: hanTex, transparent: true, depthWrite: false });
-  const chu = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.8), labelMatL);
+  const chu = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.15), labelMatL);
   chu.rotation.x = -Math.PI / 2;
-  chu.position.set(-2.3, -0.06, 0);
-  const han = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.8), labelMatR);
+  chu.position.set(-2.3, -0.055, 0);
+  const han = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.15), labelMatR);
   han.rotation.x = -Math.PI / 2;
-  han.position.set(2.3, -0.06, 0);
+  han.position.set(2.3, -0.055, 0);
   g.add(chu, han);
 
   return g;
@@ -417,41 +418,167 @@ function createImperialDais(isRed: boolean, mats: MaterialLibrary): THREE.Group 
   return g;
 }
 
+function createCommandPavilion(isRed: boolean, mats: MaterialLibrary): THREE.Group {
+  const g = new THREE.Group();
+  const trimMat = isRed ? mats.redLacquer : mats.blackLacquer;
+  const goldMat = isRed ? mats.redGold : mats.blackSteel;
+
+  // Raised stone terrace
+  const base = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.45, 2.4), isRed ? mats.stoneTerracotta : mats.stoneGranite);
+  base.position.y = 0.22;
+  g.add(base);
+
+  // Back wall
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(4.0, 1.55, 0.45), trimMat);
+  wall.position.set(0, 1.2, -0.55);
+  g.add(wall);
+
+  // 4 stately columns
+  const colGeo = new THREE.CylinderGeometry(0.14, 0.17, 1.75, 10);
+  for (const cx of [-1.85, -0.75, 0.75, 1.85]) {
+    const col = new THREE.Mesh(colGeo, trimMat);
+    col.position.set(cx, 1.3, 0.75);
+    g.add(col);
+  }
+
+  // Lower curved roof tier
+  const roof1 = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.34, 3.1), mats.woodRoof);
+  roof1.position.y = 2.28;
+  const ridge1 = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.12, 3.25), goldMat);
+  ridge1.position.y = 2.12;
+  g.add(roof1, ridge1);
+
+  // Upper hall & double pagoda roof
+  const upperHall = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.05, 1.65), trimMat);
+  upperHall.position.y = 2.95;
+  const roof2 = new THREE.Mesh(new THREE.ConeGeometry(2.75, 1.25, 4), mats.woodRoof);
+  roof2.rotation.y = Math.PI / 4;
+  roof2.scale.set(1.28, 1, 0.85);
+  roof2.position.y = 4.02;
+  const finial = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), goldMat);
+  finial.position.y = 4.72;
+  g.add(upperHall, roof2, finial);
+
+  // Hanging glowing palace lanterns
+  const lanternMat = new THREE.MeshBasicMaterial({ color: isRed ? 0xffb84d : 0x7dd3fc });
+  for (const lx of [-1.3, 1.3]) {
+    const l = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), lanternMat);
+    l.position.set(lx, 1.82, 0.92);
+    g.add(l);
+  }
+
+  enableShadows(g);
+  return g;
+}
+
+function createWarBoat(isRed: boolean, mats: MaterialLibrary): THREE.Group {
+  const g = new THREE.Group();
+  const trimMat = isRed ? mats.redLacquer : mats.blackLacquer;
+
+  // Curved wooden hull
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.44, 0.82), mats.boatWood);
+  hull.position.y = 0.08;
+  g.add(hull);
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(0.56, 0.72, 4), mats.boatWood);
+  bow.rotation.z = -Math.PI / 2;
+  bow.rotation.x = Math.PI / 4;
+  bow.scale.set(0.65, 1, 1.0);
+  bow.position.set(1.52, 0.22, 0);
+  const stern = bow.clone();
+  stern.rotation.z = Math.PI / 2;
+  stern.position.x = -1.52;
+  g.add(bow, stern);
+
+  // Faction rail canopy cabin
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.46, 0.66), trimMat);
+  cabin.position.set(-0.28, 0.50, 0);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.14, 0.78), mats.woodRoof);
+  roof.position.set(-0.28, 0.78, 0);
+  g.add(cabin, roof);
+
+  // Tall mast & billowing canvas sail
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.045, 2.05, 6), mats.woodDark);
+  mast.position.set(0.45, 1.15, 0);
+  const sail = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.25, 4, 4), mats.sailCanvas);
+  sail.rotation.y = Math.PI / 2 + 0.18;
+  sail.position.set(0.52, 1.38, 0);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.96), trimMat);
+  band.rotation.y = 0.18;
+  band.position.set(0.54, 1.38, 0);
+  g.add(mast, sail, band);
+
+  // Warm bow lantern
+  const lantern = new THREE.Mesh(
+    new THREE.SphereGeometry(0.09, 8, 8),
+    new THREE.MeshBasicMaterial({ color: isRed ? 0xffb84d : 0x7dd3fc }),
+  );
+  lantern.position.set(1.62, 0.62, 0);
+  g.add(lantern);
+
+  enableShadows(g);
+  return g;
+}
+
+function createRiverDock(mats: MaterialLibrary): THREE.Group {
+  const g = new THREE.Group();
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.12, 1.25), mats.woodWarm);
+  deck.position.y = 0.06;
+  g.add(deck);
+  const postGeo = new THREE.CylinderGeometry(0.055, 0.065, 0.65, 6);
+  for (const px of [-0.68, 0.68]) {
+    for (const pz of [-0.48, 0.48]) {
+      const p = new THREE.Mesh(postGeo, mats.woodDark);
+      p.position.set(px, 0.05, pz);
+      g.add(p);
+    }
+  }
+  enableShadows(g);
+  return g;
+}
+
 export function createWarCampScene(mats: MaterialLibrary): WarCampSceneController {
   const group = new THREE.Group();
   const flickeringLights: Array<{ light: THREE.PointLight; baseInt: number; phase: number }> = [];
   const flames: Array<{ mesh: THREE.Mesh; baseScaleY: number; phase: number }> = [];
   const campFlags: THREE.Mesh[] = [];
   const emberParticles: Array<{ mesh: THREE.Mesh; origin: THREE.Vector3; speed: number; phase: number }> = [];
+  const bobbingBoats: Array<{ mesh: THREE.Group; baseY: number; baseRotZ: number; phase: number }> = [];
 
-  // ── 1. Thick Beveled War-Table Plinth ──
-  const plinth = new THREE.Mesh(new THREE.BoxGeometry(15.8, 1.0, 17.4), mats.stoneDark);
-  plinth.position.y = -0.62;
-  plinth.receiveShadow = true;
-  group.add(plinth);
+  const bankStartZ = RIVER_HALF_DEPTH + 0.12; // ~1.14
 
-  const railGeoH = new THREE.BoxGeometry(16.1, 0.26, 0.42);
-  const railGeoV = new THREE.BoxGeometry(0.42, 0.26, 17.4);
-  for (const sz of [-8.65, 8.65]) {
+  // ── 1. Vast Outer Valley Terrain (96 × 96 units) ──
+  const outerDepth = 48 - bankStartZ;
+  const outerSouth = new THREE.Mesh(new THREE.PlaneGeometry(96, outerDepth), mats.meadowGround);
+  outerSouth.rotation.x = -Math.PI / 2;
+  outerSouth.position.set(0, -0.075, bankStartZ + outerDepth / 2);
+  outerSouth.receiveShadow = true;
+
+  const outerNorth = new THREE.Mesh(new THREE.PlaneGeometry(96, outerDepth), mats.meadowGround);
+  outerNorth.rotation.x = -Math.PI / 2;
+  outerNorth.position.set(0, -0.075, -(bankStartZ + outerDepth / 2));
+  outerNorth.receiveShadow = true;
+  group.add(outerSouth, outerNorth);
+
+  // Subtle carved stone framing around the central Xiangqi camp arena
+  const borderW = 16.4;
+  const borderD = 18.8;
+  const railGeoH = new THREE.BoxGeometry(borderW, 0.18, 0.34);
+  for (const sz of [-borderD / 2, borderD / 2]) {
     const r = new THREE.Mesh(railGeoH, mats.bronze);
-    r.position.set(0, -0.05, sz);
+    r.position.set(0, 0.02, sz);
     group.add(r);
   }
-  for (const sx of [-7.95, 7.95]) {
-    const r = new THREE.Mesh(railGeoV, mats.bronze);
-    r.position.set(sx, -0.05, 0);
-    group.add(r);
-  }
-  // Golden corner bosses
-  for (const sx of [-7.95, 7.95]) {
-    for (const sz of [-8.65, 8.65]) {
-      const boss = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.38, 0.54), mats.redGold);
-      boss.position.set(sx, 0.0, sz);
-      group.add(boss);
-    }
+  const railGeoV = new THREE.BoxGeometry(0.34, 0.18, borderD / 2 - bankStartZ - 0.15);
+  for (const sx of [-borderW / 2, borderW / 2]) {
+    const lenHalf = borderD / 2 - bankStartZ - 0.15;
+    const rS = new THREE.Mesh(railGeoV, mats.bronze);
+    rS.position.set(sx, 0.02, bankStartZ + 0.15 + lenHalf / 2);
+    const rN = new THREE.Mesh(railGeoV, mats.bronze);
+    rN.position.set(sx, 0.02, -(bankStartZ + 0.15 + lenHalf / 2));
+    group.add(rS, rN);
   }
 
-  // ── 2. North & South Sculpted Sandy Battlefield Banks ──
+  // ── 2. Central Sunlit Sandy Battlefield Banks (wider flanks around board) ──
   const bankMat = new THREE.MeshStandardMaterial({
     map: mats.terrain.diffuse,
     bumpMap: mats.terrain.bump,
@@ -461,27 +588,27 @@ export function createWarCampScene(mats: MaterialLibrary): WarCampSceneControlle
     metalness: 0.02,
   });
 
-  const bankDepth = 8.4 - RIVER_HALF_DEPTH; // ~7.78
-  const southBank = new THREE.Mesh(new THREE.BoxGeometry(15.5, 0.26, bankDepth), bankMat);
-  southBank.position.set(0, -0.13, RIVER_HALF_DEPTH + bankDepth / 2);
+  const bankDepth = 11.4;
+  const southBank = new THREE.Mesh(new THREE.BoxGeometry(26, 0.24, bankDepth), bankMat);
+  southBank.position.set(0, -0.12, bankStartZ + bankDepth / 2);
   southBank.receiveShadow = true;
 
-  const northBank = new THREE.Mesh(new THREE.BoxGeometry(15.5, 0.26, bankDepth), bankMat);
-  northBank.position.set(0, -0.13, -(RIVER_HALF_DEPTH + bankDepth / 2));
+  const northBank = new THREE.Mesh(new THREE.BoxGeometry(26, 0.24, bankDepth), bankMat);
+  northBank.position.set(0, -0.12, -(bankStartZ + bankDepth / 2));
   northBank.receiveShadow = true;
   group.add(southBank, northBank);
 
-  // Dark sandy riverbed underneath water
+  // Dark sandy riverbed stretching to both horizons
   const riverBed = new THREE.Mesh(
-    new THREE.PlaneGeometry(15.5, RIVER_HALF_DEPTH * 2 + 0.5),
-    new THREE.MeshStandardMaterial({ color: 0x3b4840, roughness: 0.96 }),
+    new THREE.PlaneGeometry(96, RIVER_HALF_DEPTH * 2 + 0.8),
+    new THREE.MeshStandardMaterial({ color: 0x354642, roughness: 0.96 }),
   );
   riverBed.rotation.x = -Math.PI / 2;
-  riverBed.position.y = -0.26;
+  riverBed.position.y = -0.32;
   riverBed.receiveShadow = true;
   group.add(riverBed);
 
-  // ── 3. Animated GLSL Chu-Han River Shader ──
+  // ── 3. Wide Horizon-Stretching Animated GLSL Chu-Han River ──
   const riverUniforms = { uTime: { value: 0 } };
   const riverShaderMat = new THREE.ShaderMaterial({
     vertexShader: RIVER_VERTEX_SHADER,
@@ -491,7 +618,7 @@ export function createWarCampScene(mats: MaterialLibrary): WarCampSceneControlle
     depthWrite: false,
   });
   const riverMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(15.48, RIVER_HALF_DEPTH * 2 + 0.22, 1, 1),
+    new THREE.PlaneGeometry(96, RIVER_HALF_DEPTH * 2 + 0.34, 1, 1),
     riverShaderMat,
   );
   riverMesh.rotation.x = -Math.PI / 2;
@@ -511,43 +638,93 @@ export function createWarCampScene(mats: MaterialLibrary): WarCampSceneControlle
   const grid = buildXiangqiGrid(mats);
   group.add(grid);
 
-  // ── 5. Riverbank Boulders & Reeds ──
+  // ── 5. Riverbank Boulders, Reeds, Wooden Docks & Bobbing War-Boats ──
   const boulderSpots: Array<[number, number, number]> = [
-    [-6.2, -0.78, 0.34], [-5.4, 0.78, 0.28], [5.5, -0.76, 0.36],
-    [6.4, 0.80, 0.30], [-6.9, 0.86, 0.42], [6.9, -0.82, 0.40],
+    [-6.2, -(bankStartZ + 0.25), 0.38], [-5.4, bankStartZ + 0.22, 0.32],
+    [5.6, -(bankStartZ + 0.22), 0.40], [6.5, bankStartZ + 0.24, 0.34],
+    [-7.8, bankStartZ + 0.30, 0.48], [8.2, -(bankStartZ + 0.28), 0.46],
+    [-12.5, -(bankStartZ + 0.4), 0.72], [13.2, bankStartZ + 0.45, 0.68],
+    [-18.0, bankStartZ + 0.5, 0.92], [19.4, -(bankStartZ + 0.45), 0.88],
   ];
   for (const [bx, bz, s] of boulderSpots) {
     const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), mats.stoneBoulder);
-    rock.scale.set(1.25, 0.65, 0.92);
+    rock.scale.set(1.3, 0.65, 0.95);
     rock.position.set(bx, 0.08, bz);
     rock.rotation.set(0.3, bx, 0.2);
     enableShadows(rock);
     group.add(rock);
   }
-  const reedGeo = new THREE.CylinderGeometry(0.015, 0.024, 0.56, 5);
+
+  const reedGeo = new THREE.CylinderGeometry(0.015, 0.024, 0.62, 5);
   for (const [rx, rz] of [
-    [-5.85, -0.68], [-5.65, -0.72], [5.75, 0.70], [5.95, 0.64], [-5.25, 0.68], [5.25, -0.68],
+    [-5.85, -(bankStartZ + 0.05)], [-5.62, -(bankStartZ + 0.1)], [5.75, bankStartZ + 0.08],
+    [6.02, bankStartZ + 0.05], [-7.2, bankStartZ + 0.06], [7.4, -(bankStartZ + 0.06)],
+    [-10.4, -(bankStartZ + 0.08)], [10.6, bankStartZ + 0.08],
   ] as const) {
     const reed = new THREE.Mesh(reedGeo, mats.reedMat);
-    reed.position.set(rx, 0.22, rz);
+    reed.position.set(rx, 0.24, rz);
     reed.rotation.z = (rx > 0 ? -1 : 1) * 0.16;
     group.add(reed);
   }
 
-  // ── 6. Tiered Imperial Command Daises (North & South behind Palaces) ──
+  // Wooden docks along the wide river banks
+  for (const [dx, dz] of [
+    [-9.2, bankStartZ + 0.2], [9.4, -(bankStartZ + 0.2)],
+  ] as const) {
+    const dock = createRiverDock(mats);
+    dock.position.set(dx, 0, dz);
+    group.add(dock);
+  }
+
+  // 4 Ancient Chinese wooden war-boats gently bobbing on the wide river outside the board
+  const boatConfigs: Array<[number, number, boolean, number]> = [
+    [-9.8, 0.15, true, 0.05],
+    [10.4, -0.18, false, Math.PI - 0.08],
+    [-17.2, -0.22, false, 0.12],
+    [17.8, 0.20, true, Math.PI + 0.06],
+  ];
+  for (let i = 0; i < boatConfigs.length; i++) {
+    const [bx, bz, isRed, rotY] = boatConfigs[i]!;
+    const boat = createWarBoat(isRed, mats);
+    boat.position.set(bx, -0.02, bz);
+    boat.rotation.y = rotY;
+    bobbingBoats.push({ mesh: boat, baseY: -0.02, baseRotZ: 0, phase: i * 1.65 });
+    group.add(boat);
+  }
+
+  // ── 6. Tiered Imperial Command Daises & Grand Command Pavilions ──
   const southDais = createImperialDais(true, mats);
-  southDais.position.set(0, 0, 6.65);
+  southDais.position.set(0, 0, 7.25);
   const northDais = createImperialDais(false, mats);
-  northDais.position.set(0, 0, -6.65);
+  northDais.position.set(0, 0, -7.25);
   group.add(southDais, northDais);
 
-  // ── 7. Perimeter 3D War-Camp Diorama Props (strictly outside playable grid) ──
-  // Watchtowers at outer corners
+  // Place Grand Command Pavilions flanking the rear of each camp so the central King sightline
+  // stays 100% unobstructed from every angle (0° / 32° / 52° / 180° / Mobile portrait zoom!)
+  const southPavL = createCommandPavilion(true, mats);
+  southPavL.position.set(-7.6, 0, 11.4);
+  southPavL.rotation.y = Math.PI - 0.28;
+  southPavL.scale.setScalar(0.84);
+  const southPavR = createCommandPavilion(true, mats);
+  southPavR.position.set(7.6, 0, 11.4);
+  southPavR.rotation.y = Math.PI + 0.28;
+  southPavR.scale.setScalar(0.84);
+
+  const northPavL = createCommandPavilion(false, mats);
+  northPavL.position.set(-7.6, 0, -11.4);
+  northPavL.rotation.y = 0.28;
+  northPavL.scale.setScalar(0.84);
+  const northPavR = createCommandPavilion(false, mats);
+  northPavR.position.set(7.6, 0, -11.4);
+  northPavR.rotation.y = -0.28;
+  northPavR.scale.setScalar(0.84);
+  group.add(southPavL, southPavR, northPavL, northPavR);
+
+  // ── 7. Expanded Two-Army Military Encampments ──
   const towers: Array<[number, number, boolean]> = [
-    [-6.65, 7.05, true],
-    [6.65, 7.05, true],
-    [-6.65, -7.05, false],
-    [6.65, -7.05, false],
+    [-7.3, 7.9, true], [7.3, 7.9, true],
+    [-7.3, -7.9, false], [7.3, -7.9, false],
+    [-11.8, 10.2, true], [11.8, -10.2, false],
   ];
   for (const [tx, tz, isRed] of towers) {
     const tower = createWatchtower(isRed, mats);
@@ -555,14 +732,17 @@ export function createWarCampScene(mats: MaterialLibrary): WarCampSceneControlle
     group.add(tower);
   }
 
-  // Pitched military canvas tents along East & West flanks
   const tentSpots: Array<[number, number, boolean, number, number]> = [
-    [-6.55, 3.6, true, 0.96, 1.3],
-    [6.55, 4.1, true, 0.92, -1.2],
-    [-6.45, 2.0, true, 0.78, 1.6],
-    [-6.55, -3.7, false, 0.96, 1.2],
-    [6.55, -4.0, false, 0.94, -1.4],
-    [6.45, -2.1, false, 0.76, -1.6],
+    // South (Red / Han) camp
+    [-6.9, 4.2, true, 0.96, 1.3], [6.9, 4.6, true, 0.94, -1.2],
+    [-6.8, 2.5, true, 0.80, 1.6], [7.2, 2.7, true, 0.82, -1.5],
+    [-9.8, 6.2, true, 1.04, 1.1], [9.8, 6.4, true, 1.02, -1.1],
+    [-9.4, 8.6, true, 0.92, 0.7], [9.6, 8.8, true, 0.96, -0.8],
+    // North (Black / Chu) camp
+    [-6.9, -4.3, false, 0.96, 1.2], [6.9, -4.6, false, 0.94, -1.4],
+    [-6.8, -2.5, false, 0.80, 1.5], [7.2, -2.7, false, 0.82, -1.6],
+    [-9.8, -6.2, false, 1.04, 1.2], [9.8, -6.4, false, 1.02, -1.2],
+    [-9.4, -8.6, false, 0.92, 0.6], [9.6, -8.8, false, 0.96, -0.7],
   ];
   for (const [x, z, isRed, s, rotY] of tentSpots) {
     const tent = createMilitaryTent(isRed, mats, s);
@@ -571,12 +751,12 @@ export function createWarCampScene(mats: MaterialLibrary): WarCampSceneControlle
     group.add(tent);
   }
 
-  // Timber palisade walls guarding camp flanks
+  // Extended timber palisade walls framing both fortresses
   const palisadeConfigs: Array<[number, number, number, number]> = [
-    [-3.85, 7.55, 3.2, 0],
-    [3.85, 7.55, 3.2, 0],
-    [-3.85, -7.55, 3.2, 0],
-    [3.85, -7.55, 3.2, 0],
+    [-4.2, 8.4, 3.8, 0], [4.2, 8.4, 3.8, 0],
+    [-4.2, -8.4, 3.8, 0], [4.2, -8.4, 3.8, 0],
+    [-10.8, 10.6, 5.2, 0.15], [10.8, 10.6, 5.2, -0.15],
+    [-10.8, -10.6, 5.2, -0.15], [10.8, -10.6, 5.2, 0.15],
   ];
   for (const [px, pz, len, ry] of palisadeConfigs) {
     const seg = createPalisadeSegment(len, mats);
@@ -585,22 +765,11 @@ export function createWarCampScene(mats: MaterialLibrary): WarCampSceneControlle
     group.add(seg);
   }
 
-  // Stylized pine trees outside the arena
-  const pineSpots: Array<[number, number, number]> = [
-    [-6.7, 5.4, 1.05], [6.7, 5.4, 0.92], [-6.8, -5.4, 0.98], [6.8, -5.4, 1.08],
-    [-5.65, 6.9, 0.75], [5.65, 6.9, 0.78], [-5.65, -6.9, 0.80], [5.65, -6.9, 0.72],
-    [6.85, 2.2, 0.84], [-6.85, -2.1, 0.86],
-  ];
-  for (const [x, z, s] of pineSpots) {
-    const tree = createPineTree(mats, s);
-    tree.position.set(x, 0, z);
-    group.add(tree);
-  }
-
   // Supply crates near tents
   const crateGeo = new THREE.BoxGeometry(0.38, 0.30, 0.38);
   for (const [cx, cz] of [
-    [6.0, 2.85], [6.32, 2.65], [-5.95, -2.85], [-6.25, -2.55],
+    [6.1, 3.3], [6.45, 3.1], [-6.1, -3.3], [-6.45, -3.1],
+    [-8.6, 5.1], [8.5, -5.2],
   ] as const) {
     const crate = new THREE.Mesh(crateGeo, mats.woodWarm);
     crate.position.set(cx, 0.15, cz);
@@ -609,7 +778,7 @@ export function createWarCampScene(mats: MaterialLibrary): WarCampSceneControlle
     group.add(crate);
   }
 
-  // Tall fluttering army camp banners
+  // 8 Tall fluttering army camp banners
   const redBannerMat = new THREE.MeshStandardMaterial({
     map: mats.getBannerTexture(true, '漢'),
     side: THREE.DoubleSide,
@@ -621,19 +790,21 @@ export function createWarCampScene(mats: MaterialLibrary): WarCampSceneControlle
     roughness: 0.72,
   });
   const flagPoles: Array<[number, number, boolean]> = [
-    [-2.4, 6.85, true], [2.4, 6.85, true],
-    [-2.4, -6.85, false], [2.4, -6.85, false],
+    [-2.5, 7.6, true], [2.5, 7.6, true],
+    [-2.5, -7.6, false], [2.5, -7.6, false],
+    [-6.2, 10.6, true], [6.2, 10.6, true],
+    [-6.2, -10.6, false], [6.2, -10.6, false],
   ];
   for (const [fx, fz, isRed] of flagPoles) {
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.04, 2.25, 8), mats.woodDark);
-    pole.position.set(fx, 1.12, fz);
-    const fin = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), isRed ? mats.redGold : mats.blackSteel);
-    fin.position.set(fx, 2.26, fz);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.04, 2.45, 8), mats.woodDark);
+    pole.position.set(fx, 1.22, fz);
+    const fin = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 8), isRed ? mats.redGold : mats.blackSteel);
+    fin.position.set(fx, 2.46, fz);
     const cloth = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.55, 1.05, 6, 8),
+      new THREE.PlaneGeometry(0.58, 1.12, 6, 8),
       isRed ? redBannerMat : blueBannerMat,
     );
-    cloth.position.set(fx + 0.28, 1.72, fz);
+    cloth.position.set(fx + 0.29, 1.88, fz);
     cloth.userData.basePositions = new Float32Array(
       (cloth.geometry.attributes.position as THREE.BufferAttribute).array,
     );
@@ -642,25 +813,22 @@ export function createWarCampScene(mats: MaterialLibrary): WarCampSceneControlle
     group.add(pole, fin, cloth);
   }
 
-  // 4 Flickering 3D Campfires + Warm PointLights + Rising Embers
+  // 6 Flickering 3D Campfires + Warm PointLights + Rising Embers
   const fireSpots: Array<[number, number, number]> = [
-    [-5.85, 5.25, 0],
-    [5.85, 5.25, 1.7],
-    [-5.85, -5.25, 3.1],
-    [5.85, -5.25, 4.4],
+    [-6.0, 5.9, 0], [6.0, 5.9, 1.7],
+    [-6.0, -5.9, 3.1], [6.0, -5.9, 4.4],
+    [-10.2, 7.5, 2.3], [10.2, -7.5, 5.0],
   ];
   const emberGeo = new THREE.SphereGeometry(0.032, 5, 5);
   const emberMat = new THREE.MeshBasicMaterial({ color: 0xffd060 });
 
   for (const [fx, fz, phase] of fireSpots) {
-    // Stone ring
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
       const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.09, 0), mats.stoneDark);
       st.position.set(fx + Math.cos(a) * 0.24, 0.05, fz + Math.sin(a) * 0.24);
       group.add(st);
     }
-    // Crossed logs
     for (const rot of [0.3, -0.8]) {
       const log = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.36, 6), mats.woodDark);
       log.rotation.z = Math.PI / 2;
@@ -676,9 +844,9 @@ export function createWarCampScene(mats: MaterialLibrary): WarCampSceneControlle
     flames.push({ mesh: coreFlame, baseScaleY: 1, phase: phase + 0.8 });
     group.add(outerFlame, coreFlame);
 
-    const light = new THREE.PointLight(0xff8c3a, 2.2, 5.2, 1.8);
+    const light = new THREE.PointLight(0xff8c3a, 2.3, 6.2, 1.8);
     light.position.set(fx, 0.65, fz);
-    flickeringLights.push({ light, baseInt: 2.2, phase });
+    flickeringLights.push({ light, baseInt: 2.3, phase });
     group.add(light);
 
     for (let e = 0; e < 3; e++) {
@@ -688,6 +856,61 @@ export function createWarCampScene(mats: MaterialLibrary): WarCampSceneControlle
       emberParticles.push({ mesh: em, origin, speed: 0.45 + e * 0.14, phase: phase + e * 2.1 });
       group.add(em);
     }
+  }
+
+  // ── 8. Rolling Foothills, Pine Groves & 360° Distant Mountain Range ──
+  const hillConfigs: Array<[number, number, number, number]> = [
+    [-16.5, 9.5, 6.5, 2.2], [17.2, 8.8, 7.2, 2.5], [-18.5, 16.5, 8.8, 3.2], [16.5, 17.5, 9.2, 3.4],
+    [-8.5, 19.5, 8.0, 2.8], [9.2, 20.5, 7.8, 2.6],
+    [-16.8, -9.8, 6.8, 2.4], [17.0, -9.2, 7.4, 2.7], [-18.2, -16.8, 9.2, 3.6], [16.8, -17.2, 8.6, 3.1],
+    [-9.0, -20.2, 8.2, 3.0], [9.5, -19.8, 7.9, 2.9],
+    [-25.5, 6.5, 9.5, 3.8], [26.2, -7.2, 9.8, 4.0], [-26.0, -7.5, 8.8, 3.5], [25.8, 6.8, 9.0, 3.6],
+  ];
+  const hillGeo = new THREE.SphereGeometry(1, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+  for (const [hx, hz, r, h] of hillConfigs) {
+    const hill = new THREE.Mesh(hillGeo, mats.hillMat);
+    hill.scale.set(r, h, r * 0.85);
+    hill.position.set(hx, -0.25, hz);
+    hill.receiveShadow = true;
+    group.add(hill);
+  }
+
+  // Abundant pine groves framing the valley & riverbanks
+  const pineSpots: Array<[number, number, number]> = [
+    [-7.1, 6.2, 1.05], [7.1, 6.2, 0.96], [-7.2, -6.2, 1.0], [7.2, -6.2, 1.08],
+    [-8.4, 3.4, 1.12], [8.5, 3.6, 1.04], [-8.4, -3.5, 1.06], [8.6, -3.4, 1.10],
+    [-11.8, 3.2, 1.25], [12.0, 3.5, 1.18], [-12.2, -3.6, 1.28], [12.4, -3.2, 1.20],
+    [-12.8, 6.8, 1.38], [13.0, 7.2, 1.32], [-13.2, -6.9, 1.42], [13.4, -7.1, 1.35],
+    [-14.6, 12.2, 1.45], [14.8, 12.0, 1.38], [-14.2, -12.4, 1.48], [14.5, -12.2, 1.42],
+    [-5.2, 13.8, 1.30], [5.4, 13.6, 1.26], [-5.4, -13.8, 1.34], [5.2, -13.6, 1.28],
+    [-16.2, 4.2, 1.52], [16.4, 4.4, 1.46], [-16.6, -4.4, 1.56], [16.2, -4.6, 1.44],
+    [-19.5, 11.2, 1.65], [19.8, 10.8, 1.58], [-19.2, -11.4, 1.68], [19.6, -11.0, 1.62],
+    [-11.2, 15.2, 1.55], [11.4, 15.4, 1.52], [-11.5, -15.6, 1.58], [11.2, -15.2, 1.48],
+    [-2.4, 15.8, 1.22], [2.6, 15.6, 1.26], [-2.8, -15.8, 1.24], [2.4, -15.4, 1.20],
+  ];
+  for (const [x, z, s] of pineSpots) {
+    const tree = createPineTree(mats, s);
+    tree.position.set(x, -0.05, z);
+    group.add(tree);
+  }
+
+  // 360° Layered Three Kingdoms Mountain Peaks (leaving natural river valley pass East & West!)
+  const peakGeo = new THREE.ConeGeometry(1, 1, 7);
+  const peakCount = 30;
+  for (let i = 0; i < peakCount; i++) {
+    const angle = (i / peakCount) * Math.PI * 2;
+    const sinA = Math.abs(Math.sin(angle)); // 0 near East/West river pass, 1 near North/South
+    const dist = 36 + (i % 3) * 6.5;
+    const px = Math.cos(angle) * dist;
+    const pz = Math.sin(angle) * dist;
+    // Slightly lower peaks right at the river canyon mouth so the river flows into the horizon
+    const heightScale = sinA < 0.2 ? 4.8 + (i % 2) * 2.5 : 8.5 + ((i * 7) % 10) * 1.15;
+    const radScale = 7.2 + ((i * 5) % 6) * 1.4;
+    const peak = new THREE.Mesh(peakGeo, i % 2 === 0 ? mats.mountainNear : mats.mountainFar);
+    peak.scale.set(radScale, heightScale, radScale * 0.9);
+    peak.position.set(px, heightScale * 0.44 - 0.8, pz);
+    peak.rotation.y = angle + i * 0.4;
+    group.add(peak);
   }
 
   // ── 8. Interactive Tactical Overlays Group ──
@@ -774,6 +997,12 @@ export function createWarCampScene(mats: MaterialLibrary): WarCampSceneControlle
     groundPlane,
     update(elapsedSec: number) {
       riverUniforms.uTime.value = elapsedSec;
+
+      for (const bt of bobbingBoats) {
+        bt.mesh.position.y = bt.baseY + Math.sin(elapsedSec * 1.45 + bt.phase) * 0.06;
+        bt.mesh.rotation.z = bt.baseRotZ + Math.sin(elapsedSec * 1.1 + bt.phase) * 0.032;
+        bt.mesh.rotation.x = Math.cos(elapsedSec * 0.85 + bt.phase) * 0.02;
+      }
 
       for (const fl of flickeringLights) {
         fl.light.intensity =
@@ -914,11 +1143,13 @@ export function createWarCampScene(mats: MaterialLibrary): WarCampSceneControlle
           if (o instanceof THREE.Mesh) o.geometry.dispose();
         });
       }
+      const uniqueGeos = new Set<THREE.BufferGeometry>();
       group.traverse((obj) => {
         if (obj instanceof THREE.Mesh) {
-          obj.geometry.dispose();
+          uniqueGeos.add(obj.geometry);
         }
       });
+      uniqueGeos.forEach((g) => g.dispose());
       riverShaderMat.dispose();
       bankMat.dispose();
       redBannerMat.dispose();

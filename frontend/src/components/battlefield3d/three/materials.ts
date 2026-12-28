@@ -59,6 +59,12 @@ export interface MaterialLibrary {
   pineLight: THREE.MeshStandardMaterial;
   pineDark: THREE.MeshStandardMaterial;
   reedMat: THREE.MeshStandardMaterial;
+  meadowGround: THREE.MeshStandardMaterial;
+  hillMat: THREE.MeshStandardMaterial;
+  mountainNear: THREE.MeshStandardMaterial;
+  mountainFar: THREE.MeshStandardMaterial;
+  boatWood: THREE.MeshStandardMaterial;
+  sailCanvas: THREE.MeshStandardMaterial;
   pedestalTopRed: THREE.MeshStandardMaterial;
   pedestalTopBlack: THREE.MeshStandardMaterial;
   pedestalTopGold: THREE.MeshStandardMaterial;
@@ -521,6 +527,24 @@ export function createMaterialLibrary(): MaterialLibrary {
     ),
     reedMat: trackMat(
       new THREE.MeshStandardMaterial({ color: 0x627c3a, roughness: 0.90, metalness: 0.01 }),
+    ),
+    meadowGround: trackMat(
+      new THREE.MeshStandardMaterial({ color: 0x766c44, roughness: 0.94, metalness: 0.01 }),
+    ),
+    hillMat: trackMat(
+      new THREE.MeshStandardMaterial({ color: 0x52613a, roughness: 0.92, metalness: 0.02 }),
+    ),
+    mountainNear: trackMat(
+      new THREE.MeshStandardMaterial({ color: 0x4c4640, roughness: 0.95, metalness: 0.02 }),
+    ),
+    mountainFar: trackMat(
+      new THREE.MeshStandardMaterial({ color: 0x423a3f, roughness: 0.97, metalness: 0.01 }),
+    ),
+    boatWood: trackMat(
+      new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.78, metalness: 0.04 }),
+    ),
+    sailCanvas: trackMat(
+      new THREE.MeshStandardMaterial({ color: 0xefe3c8, roughness: 0.86, metalness: 0.02, side: THREE.DoubleSide }),
     ),
 
     // Pedestals
