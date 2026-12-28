@@ -12,16 +12,55 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 export const CUSTOM_GLB_MANIFEST: Partial<Record<string, string>> = {
   'red-king': '/models/battlefield3d/king.glb',
   'black-king': '/models/battlefield3d/king.glb',
+  'red-advisor': '/models/battlefield3d/advisor.glb',
+  'black-advisor': '/models/battlefield3d/advisor.glb',
+  'red-elephant': '/models/battlefield3d/elephant.glb',
+  'black-elephant': '/models/battlefield3d/elephant.glb',
+  'red-horse': '/models/battlefield3d/horse.glb',
+  'black-horse': '/models/battlefield3d/horse.glb',
+  'red-chariot': '/models/battlefield3d/chariot.glb',
+  'black-chariot': '/models/battlefield3d/chariot.glb',
+  'red-cannon': '/models/battlefield3d/cannon.glb',
+  'black-cannon': '/models/battlefield3d/cannon.glb',
+  'red-soldier': '/models/battlefield3d/soldier.glb',
+  'black-soldier': '/models/battlefield3d/soldier.glb',
 };
 
-/** Optional per-unit local Y rotation correction (radians) so models face +Z toward enemy. */
+/**
+ * Per-unit local Y rotation correction (radians) so EVERY Tripo model faces straight +Z
+ * toward the opposing army (Black faces South +Z, Red faces North -Z).
+ *
+ * Tripo exports image-camera-facing front along +X (-Math.PI / 2 rotates +X -> +Z).
+ */
 const MODEL_Y_ROTATION: Partial<Record<string, number>> = {
-  'red-king': 0,
-  'black-king': 0,
+  king: -Math.PI / 2,
+  advisor: -Math.PI / 2,
+  soldier: -Math.PI / 2,
+  elephant: -Math.PI / 2 - 0.25,
+  horse: -Math.PI / 2 - 1.52,
+  chariot: -Math.PI / 2 - 0.15,
+  cannon: -Math.PI / 2 + 1.34,
 };
 
-const MODEL_TARGET_HEIGHT: Partial<Record<string, number>> = {
-  king: 1.92,
+interface ModelScaleSpec {
+  targetH: number;
+  maxWidthX: number;
+  maxLengthZ: number;
+}
+
+/**
+ * Real-world proportional hierarchy with axis-aware clamping:
+ * - `maxWidthX` keeps adjacent files (`CELL = 1.15`) cleanly separated.
+ * - `maxLengthZ` lets long vehicles/mounts (Elephant, Chariot, Horse) stay heroically large.
+ */
+const MODEL_SCALE_SPEC: Partial<Record<string, ModelScaleSpec>> = {
+  soldier: { targetH: 0.98, maxWidthX: 0.70, maxLengthZ: 0.72 },
+  advisor: { targetH: 1.06, maxWidthX: 0.84, maxLengthZ: 0.80 },
+  cannon: { targetH: 1.14, maxWidthX: 1.02, maxLengthZ: 1.20 },
+  horse: { targetH: 1.36, maxWidthX: 0.88, maxLengthZ: 1.24 },
+  chariot: { targetH: 1.62, maxWidthX: 1.06, maxLengthZ: 1.42 },
+  elephant: { targetH: 1.72, maxWidthX: 1.08, maxLengthZ: 1.48 },
+  king: { targetH: 1.84, maxWidthX: 1.02, maxLengthZ: 1.06 },
 };
 
 const gltfLoader = new GLTFLoader();
@@ -34,8 +73,8 @@ export function getUnitModelKey(isRed: boolean, unitType: string): string {
 }
 
 /**
- * Create a royal-cobalt recolored clone of a diffuse texture by remapping strong
- * crimson pixels to sapphire/cobalt blue while leaving gold trim, bronze, skin,
+ * Create a royal-cobalt recolored clone of a diffuse texture by remapping crimson
+ * pixels to sapphire/cobalt blue while leaving gold trim, bronze, skin,
  * dark leather, and neutral shading untouched.
  */
 function recolorCrimsonTextureToCobalt(sourceTex: THREE.Texture): THREE.CanvasTexture | null {
@@ -70,7 +109,7 @@ function recolorCrimsonTextureToCobalt(sourceTex: THREE.Texture): THREE.CanvasTe
         const strength = Math.min(1, (r - Math.max(g, b)) / 70);
         const lum = 0.3 * r + 0.59 * g + 0.11 * b;
         const targetR = Math.min(255, Math.round(lum * 0.14 + 10));
-        const targetG = Math.min(255, Math.round(lum * 0.50 + 22));
+        const targetG = Math.min(255, Math.round(lum * 0.5 + 22));
         const targetB = Math.min(255, Math.round(Math.max(r * 1.12, lum * 1.3) + 68));
         data[i] = Math.round(r + (targetR - r) * strength);
         data[i + 1] = Math.round(g + (targetG - g) * strength);
@@ -137,16 +176,23 @@ export async function tryLoadCustomGlb(unitKey: string): Promise<LoadedCustomMod
   const isBlack = unitKey.startsWith('black-');
   const unitType = unitKey.replace(/^(red|black)-/, '');
 
-  const rotY = MODEL_Y_ROTATION[unitKey] ?? 0;
+  const rotY = MODEL_Y_ROTATION[unitType] ?? 0;
   if (rotY !== 0) clone.rotation.y = rotY;
 
-  // Normalize height and seat bottom-center cleanly on pedestal top (y = 0)
+  // Axis-aware proportional scaling & bottom-center grounding on pedestal top (y = 0)
   clone.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(clone);
   const size = box.getSize(new THREE.Vector3());
-  const maxH = Math.max(size.y, 0.001);
-  const targetH = MODEL_TARGET_HEIGHT[unitType] ?? 1.15;
-  const scale = targetH / maxH;
+  const spec = MODEL_SCALE_SPEC[unitType] ?? {
+    targetH: 1.15,
+    maxWidthX: 0.96,
+    maxLengthZ: 1.05,
+  };
+  const scale = Math.min(
+    spec.targetH / Math.max(size.y, 0.001),
+    spec.maxWidthX / Math.max(size.x, 0.001),
+    spec.maxLengthZ / Math.max(size.z, 0.001),
+  );
   clone.scale.multiplyScalar(scale);
 
   clone.updateMatrixWorld(true);
@@ -171,12 +217,12 @@ export async function tryLoadCustomGlb(unitKey: string): Promise<LoadedCustomMod
       mClone.metalness = Math.min(mClone.metalness, 0.36);
       mClone.roughness = Math.max(0.32, Math.min(mClone.roughness, 0.58));
       if (!isBlack) {
-        mClone.color.multiply(new THREE.Color(0xfff0ea));
-        mClone.emissive = new THREE.Color(0x280804);
-        mClone.emissiveIntensity = 0.16;
+        mClone.color.multiply(new THREE.Color(0xfff2ec));
+        mClone.emissive = new THREE.Color(0x3a0c06);
+        mClone.emissiveIntensity = 0.22;
       } else {
-        mClone.emissive = new THREE.Color(0x061636);
-        mClone.emissiveIntensity = 0.14;
+        mClone.emissive = new THREE.Color(0x061a40);
+        mClone.emissiveIntensity = 0.18;
       }
       if (isBlack && mClone.map) {
         let recolored = recoloredMapCache.get(mClone.map);
@@ -191,7 +237,6 @@ export async function tryLoadCustomGlb(unitKey: string): Promise<LoadedCustomMod
         if (recolored) {
           mClone.map = recolored;
         } else {
-          // Safe fallback tint if canvas readback isn't available
           mClone.color.multiply(new THREE.Color(0x6d93d6));
         }
       }

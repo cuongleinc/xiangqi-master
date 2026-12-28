@@ -381,6 +381,12 @@ export class CombatDirector3D {
             const muzzlePos = this.fromPos.clone().addScaledVector(this.attackDir, 0.55).setY(0.50);
             this.spawnBurst(muzzlePos, 14, 0xffaa33, 0.8, 3.0, 0.10, 2.0);
           }
+          // Whole-body recoil works cleanly for both procedural rigs & Tripo GLB models
+          {
+            const rec = t >= 0.14 && t < 0.36 ? Math.sin(clamp01((t - 0.14) / 0.22) * Math.PI) : 0;
+            atk.visual.position.z = -rec * 0.22;
+            atk.visual.rotation.x = -rec * 0.16;
+          }
           if (atk.parts.barrel) {
             const rec = t >= 0.14 && t < 0.36 ? Math.sin(clamp01((t - 0.14) / 0.22) * Math.PI) : 0;
             atk.parts.barrel.position.z = 0.06 - rec * 0.22;
@@ -420,6 +426,7 @@ export class CombatDirector3D {
         const mt = easeInOutCubic(clamp01(t / (imp + 0.16)));
         atk.root.position.lerpVectors(this.fromPos, this.toPos, mt);
         atk.root.position.y = Math.sin(mt * Math.PI) * 1.9;
+        atk.visual.rotation.x = Math.cos(mt * Math.PI) * -0.22;
         if (atk.parts.mount) {
           atk.parts.mount.rotation.x = Math.cos(mt * Math.PI) * -0.25;
         }
@@ -442,11 +449,13 @@ export class CombatDirector3D {
         if (t < imp) {
           const rear = Math.sin(clamp01((t - 0.1) / (imp - 0.1)) * Math.PI);
           atk.root.position.y = rear * 0.85;
+          atk.visual.rotation.x = -rear * 0.28;
           if (atk.parts.mount) atk.parts.mount.rotation.x = -rear * 0.38;
         } else {
           const settle = clamp01((t - imp) / 0.25);
           atk.root.position.lerpVectors(this.fromPos, this.toPos, 0.92 + settle * 0.08);
           atk.root.position.y = 0;
+          atk.visual.rotation.x = 0;
           if (atk.parts.mount) atk.parts.mount.rotation.x = 0;
         }
         break;
@@ -455,6 +464,7 @@ export class CombatDirector3D {
       case 'chariot': {
         const mt = easeInOutCubic(clamp01(t / (imp + 0.06)));
         atk.root.position.lerpVectors(this.fromPos, this.toPos, mt);
+        atk.visual.rotation.x = t < imp ? 0.18 : 0;
         for (const w of atk.parts.wheels) {
           w.rotation.x = mt * Math.PI * 10;
         }
@@ -480,6 +490,11 @@ export class CombatDirector3D {
       case 'advisor': {
         const mt = easeOutCubic(clamp01(t / imp));
         atk.root.position.lerpVectors(this.fromPos, this.toPos, Math.min(1, mt));
+        {
+          const swing = Math.sin(clamp01((t - 0.08) / 0.36) * Math.PI);
+          atk.visual.rotation.y = swing * 0.52;
+          atk.visual.rotation.x = swing * 0.16;
+        }
         if (atk.parts.rightArm) {
           atk.parts.rightArm.rotation.x = -1.6 * Math.sin(clamp01((t - 0.08) / 0.36) * Math.PI);
           atk.parts.rightArm.rotation.z = 0.8 * Math.sin(clamp01((t - 0.08) / 0.36) * Math.PI);
@@ -520,6 +535,7 @@ export class CombatDirector3D {
       default: {
         const mt = easeOutCubic(clamp01(t / (imp + 0.12)));
         atk.root.position.lerpVectors(this.fromPos, this.toPos, mt);
+        atk.visual.position.z = Math.abs(Math.sin(clamp01(t / 0.5) * Math.PI * 2)) * 0.22;
         for (const tw of atk.parts.twins) {
           tw.rightArm.rotation.x = -1.1 * Math.abs(Math.sin(clamp01(t / 0.5) * Math.PI * 2));
         }
@@ -580,6 +596,8 @@ export class CombatDirector3D {
       // Snap attacker cleanly to final resting posture
       atk.root.position.copy(this.toPos);
       atk.root.rotation.y = seq.attackerIsRed ? Math.PI : 0;
+      atk.visual.position.set(0, 0, 0);
+      atk.visual.rotation.set(0, 0, 0);
       if (atk.parts.mount) atk.parts.mount.rotation.set(0, 0, 0);
       if (atk.parts.rightArm) atk.parts.rightArm.rotation.set(0, 0, 0);
       if (atk.parts.barrel) {

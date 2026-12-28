@@ -821,41 +821,39 @@ function createCannonModel(mats: MaterialLibrary, pal: FactionPalette, parts: Ar
 function createSoldierModel(mats: MaterialLibrary, pal: FactionPalette, parts: ArticulatedParts): THREE.Group {
   const g = new THREE.Group();
 
-  // Twin side-by-side armored vanguard warriors gripping tall Ji halberds!
-  for (const sx of [-0.175, 0.175]) {
-    const w = createWarriorTorso(0.82, mats, pal);
-    w.group.position.set(sx, 0, sx < 0 ? 0.03 : -0.02);
+  // Single armored vanguard warrior gripping tall Ji halberd (戟)
+  const w = createWarriorTorso(0.92, mats, pal);
+  w.group.position.set(0, 0, 0);
 
-    // Conical vanguard bronze/iron helmet
-    const helm = new THREE.Mesh(new THREE.ConeGeometry(0.125, 0.11, 10), pal.darkArmor);
-    helm.position.y = 0.125;
-    w.head.add(helm);
-    const helmRim = new THREE.Mesh(new THREE.TorusGeometry(0.122, 0.014, 6, 12), pal.trim);
-    helmRim.rotation.x = Math.PI / 2;
-    helmRim.position.y = 0.075;
-    w.head.add(helmRim);
-    const tassel = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.09, 6), pal.plume);
-    tassel.position.y = 0.21;
-    w.head.add(tassel);
+  const helm = new THREE.Mesh(new THREE.ConeGeometry(0.135, 0.12, 10), pal.darkArmor);
+  helm.position.y = 0.135;
+  w.head.add(helm);
+  const helmRim = new THREE.Mesh(new THREE.TorusGeometry(0.132, 0.015, 6, 12), pal.trim);
+  helmRim.rotation.x = Math.PI / 2;
+  helmRim.position.y = 0.08;
+  w.head.add(helmRim);
+  const tassel = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.1, 6), pal.plume);
+  tassel.position.y = 0.22;
+  w.head.add(tassel);
 
-    // Tall upright Chinese Ji halberd (戟)
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 1.05, 6), mats.woodDark);
-    pole.position.set(0, 0.08, 0.15);
-    const blade = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.18, 4), mats.ironBlade);
-    blade.position.set(0, 0.66, 0.15);
-    const crescent = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.032, 0.012), mats.ironBlade);
-    crescent.position.set(0.04, 0.56, 0.15);
-    const pFlag = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.14, 0.08, 3, 2),
-      new THREE.MeshStandardMaterial({ color: pal.plume.color, side: THREE.DoubleSide, roughness: 0.72 }),
-    );
-    pFlag.position.set(-0.07, 0.48, 0.15);
-    parts.banners.push(pFlag);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 1.15, 6), mats.woodDark);
+  pole.position.set(0, 0.1, 0.17);
+  const blade = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.2, 4), mats.ironBlade);
+  blade.position.set(0, 0.72, 0.17);
+  const crescent = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.036, 0.014), mats.ironBlade);
+  crescent.position.set(0.045, 0.61, 0.17);
+  const pFlag = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.16, 0.09, 3, 2),
+    new THREE.MeshStandardMaterial({ color: pal.plume.color, side: THREE.DoubleSide, roughness: 0.72 }),
+  );
+  pFlag.position.set(-0.08, 0.52, 0.17);
+  parts.banners.push(pFlag);
 
-    w.rightArm.add(pole, blade, crescent, pFlag);
-    parts.twins.push({ group: w.group, rightArm: w.rightArm });
-    g.add(w.group);
-  }
+  w.rightArm.add(pole, blade, crescent, pFlag);
+  parts.body = w.group;
+  parts.rightArm = w.rightArm;
+  parts.twins.push({ group: w.group, rightArm: w.rightArm });
+  g.add(w.group);
 
   return g;
 }
@@ -902,7 +900,15 @@ export function createUnitRig(pieceCode: number, mats: MaterialLibrary): UnitRig
   shadowDecal.position.y = 0.015;
   root.add(shadowDecal);
 
-  // Two-tier ornate beveled pedestal base
+  // Two-tier ornate beveled pedestal base (subtle weight-based diameter hierarchy)
+  const pedestalScale =
+    skill === 'soldier'
+      ? 0.86
+      : skill === 'advisor'
+        ? 0.94
+        : skill === 'king' || skill === 'chariot' || skill === 'elephant'
+          ? 1.06
+          : 1.0;
   const baseLower = new THREE.Mesh(
     new THREE.CylinderGeometry(0.42, 0.46, 0.075, 24),
     mats.pedestalBody,
@@ -920,6 +926,7 @@ export function createUnitRig(pieceCode: number, mats: MaterialLibrary): UnitRig
   accentRing.rotation.x = Math.PI / 2;
   accentRing.position.y = 0.075;
   pedestal.add(baseLower, baseUpper, accentRing);
+  pedestal.scale.set(pedestalScale, 1, pedestalScale);
   enableShadows(pedestal);
   root.add(pedestal);
 
@@ -982,8 +989,8 @@ export function createUnitRig(pieceCode: number, mats: MaterialLibrary): UnitRig
   const coinBodyMat = isKing ? mats.pedestalRimGold : pal.pedestalRim;
 
   const plaqueHolder = new THREE.Group();
-  plaqueHolder.position.set(0, 0.13, 0.46);
-  plaqueHolder.rotation.x = -0.64; // tilted gently upward & pushed clear of trunks/snouts/barrels
+  plaqueHolder.position.set(0, 0.13, 0.46 * pedestalScale);
+  plaqueHolder.rotation.x = -0.64; // tilted gently upward & flush with pedestal rim
 
   const coinBack = new THREE.Mesh(
     new THREE.CylinderGeometry(0.245, 0.25, 0.036, 24),
