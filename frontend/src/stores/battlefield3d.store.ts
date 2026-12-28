@@ -141,6 +141,7 @@ interface Battlefield3dState {
   checkedKingColor: Color | null;
   checkBannerText: string | null;
   cameraPreset: CameraPreset;
+  cameraResetTick: number;
   flipped: boolean;
   fxEvents: FxEvent3D[];
   activeCombat: CombatSequence3D | null;
@@ -154,6 +155,7 @@ interface Battlefield3dState {
   requestHint: () => void;
   resign: () => void;
   setCameraPreset: (preset: CameraPreset) => void;
+  resetCamera: () => void;
   toggleFlip: () => void;
   setDifficulty: (difficulty: Difficulty) => void;
   setPlayerColor: (color: Color) => void;
@@ -319,6 +321,7 @@ export const useBattlefield3dStore = create<Battlefield3dState>((set, get) => ({
   checkedKingColor: null,
   checkBannerText: null,
   cameraPreset: 'tactical',
+  cameraResetTick: 0,
   flipped: false,
   fxEvents: [],
   activeCombat: null,
@@ -625,7 +628,10 @@ export const useBattlefield3dStore = create<Battlefield3dState>((set, get) => ({
     }));
   },
 
-  setCameraPreset: (cameraPreset) => set({ cameraPreset }),
+  setCameraPreset: (cameraPreset) =>
+    set((s) => ({ cameraPreset, cameraResetTick: s.cameraResetTick + 1 })),
+  resetCamera: () =>
+    set((s) => ({ cameraResetTick: s.cameraResetTick + 1 })),
   toggleFlip: () => set((s) => ({ flipped: !s.flipped })),
   setDifficulty: (difficulty) => get().initMatch(difficulty, get().playerColor),
   setPlayerColor: (playerColor) => get().initMatch(get().difficulty, playerColor),

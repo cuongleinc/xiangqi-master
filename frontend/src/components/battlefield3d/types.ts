@@ -10,20 +10,20 @@ export const CAMERA_PRESET_CONFIG: Record<
 > = {
   overhead: {
     pitchDeg: 0,
-    scale: 0.96,
+    scale: 1,
     shortLabel: '0°',
     label: 'Trực Diện',
   },
   tactical: {
-    pitchDeg: 28,
-    scale: 0.96,
-    shortLabel: '28°',
+    pitchDeg: 32,
+    scale: 1,
+    shortLabel: '32°',
     label: 'Sa Bàn 3D',
   },
   diorama: {
-    pitchDeg: 42,
-    scale: 0.98,
-    shortLabel: '42°',
+    pitchDeg: 52,
+    scale: 1,
+    shortLabel: '52°',
     label: 'Góc Điện Ảnh',
   },
 };

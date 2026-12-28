@@ -30,6 +30,7 @@ export const BattlefieldHud: React.FC<BattlefieldHudProps> = ({ onExitTo2d }) =>
   const requestHint = useBattlefield3dStore((s) => s.requestHint);
   const resign = useBattlefield3dStore((s) => s.resign);
   const setCameraPreset = useBattlefield3dStore((s) => s.setCameraPreset);
+  const resetCamera = useBattlefield3dStore((s) => s.resetCamera);
   const toggleFlip = useBattlefield3dStore((s) => s.toggleFlip);
   const setDifficulty = useBattlefield3dStore((s) => s.setDifficulty);
   const setPlayerColor = useBattlefield3dStore((s) => s.setPlayerColor);
@@ -94,10 +95,18 @@ export const BattlefieldHud: React.FC<BattlefieldHudProps> = ({ onExitTo2d }) =>
             <button
               type="button"
               onClick={toggleFlip}
-              title="Xoay bàn cờ"
+              title="Xoay bàn cờ 180°"
               className="px-2 py-1 rounded-lg text-xs text-ivory-muted hover:text-brass-light transition-colors"
             >
               ⇅
+            </button>
+            <button
+              type="button"
+              onClick={resetCamera}
+              title="Reset góc nhìn camera"
+              className="px-2 py-1 rounded-lg text-xs text-ivory-muted hover:text-brass-light transition-colors"
+            >
+              ⟲
             </button>
           </div>
 
@@ -211,6 +220,13 @@ export const BattlefieldHud: React.FC<BattlefieldHudProps> = ({ onExitTo2d }) =>
           ⚑
         </button>
       </aside>
+
+      {/* ─── Bottom-Left Subtle 3D Orbit Hint (Desktop) ─── */}
+      <div className="pointer-events-none fixed bottom-3 left-3 z-40 hidden md:flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#16120D]/80 backdrop-blur-md border border-brass/25 text-[11px] text-ivory-muted shadow-lg">
+        <span>Kéo xoay 360°</span>
+        <span className="text-ivory-subtle">·</span>
+        <span>Cuộn zoom</span>
+      </div>
 
       {/* ─── Bottom-Center Compact Status & Mobile Actions Pill ─── */}
       <div className="pointer-events-none fixed bottom-3 inset-x-0 z-40 flex flex-col items-center gap-2 px-3">
