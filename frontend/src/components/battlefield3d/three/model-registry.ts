@@ -33,8 +33,8 @@ export const CUSTOM_GLB_MANIFEST: Partial<Record<string, string>> = {
  * Tripo exports image-camera-facing front along +X (-Math.PI / 2 rotates +X -> +Z).
  */
 const MODEL_Y_ROTATION: Partial<Record<string, number>> = {
-  king: -Math.PI / 2,
-  advisor: -Math.PI / 2,
+  king: -Math.PI / 2 - 0.16,
+  advisor: -Math.PI / 2 - 0.44,
   soldier: -Math.PI / 2,
   elephant: -Math.PI / 2 - 0.25,
   horse: -Math.PI / 2 - 1.52,
@@ -104,8 +104,10 @@ function recolorCrimsonTextureToCobalt(sourceTex: THREE.Texture): THREE.CanvasTe
       const r = data[i]!;
       const g = data[i + 1]!;
       const b = data[i + 2]!;
-      // Match crimson lacquer / cloth / cape tones (including slightly muted Tripo reds)
-      if (r > 58 && r > g * 1.24 && r > b * 1.24) {
+      const rbDiff = r - b;
+      const gbDiff = g - b;
+      // Only remap true crimson/red cloth & lacquer; preserve warm human skin, brown wood, and gold trim!
+      if (r > 58 && rbDiff > 24 && r > g * 1.36 && r > b * 1.32 && gbDiff < rbDiff * 0.28) {
         const strength = Math.min(1, (r - Math.max(g, b)) / 70);
         const lum = 0.3 * r + 0.59 * g + 0.11 * b;
         const targetR = Math.min(255, Math.round(lum * 0.14 + 10));
