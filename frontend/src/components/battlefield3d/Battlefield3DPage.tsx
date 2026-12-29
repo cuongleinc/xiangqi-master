@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { useBattlefield3dStore } from '../../stores/battlefield3d.store';
+import { useSettingsStore } from '../../stores/settings.store';
 import { BattlefieldScene3D } from './BattlefieldScene3D';
 import { BattlefieldHud } from './BattlefieldHud';
 
@@ -12,7 +13,8 @@ const Battlefield3DPage: React.FC<Battlefield3DPageProps> = ({ onExitTo2d }) => 
   const cleanup = useBattlefield3dStore((s) => s.cleanup);
 
   useEffect(() => {
-    initMatch();
+    const { difficulty, playerColor } = useSettingsStore.getState();
+    initMatch(difficulty, playerColor);
     return () => {
       cleanup();
     };

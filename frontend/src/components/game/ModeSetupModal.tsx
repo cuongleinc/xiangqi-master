@@ -35,6 +35,14 @@ const MODE_META: Record<LobbyTab, ModeMeta> = {
     topAccent: 'bg-gradient-to-r from-cinnabar-bright via-brass-light to-brass',
     sealClass: 'bg-cinnabar/30 border-cinnabar-bright/70 text-ivory',
   },
+  battlefield3d: {
+    img: '/images/menu/mode-3d.webp',
+    seal: '戰',
+    titleKey: 'lobby.tabs.battlefield3d',
+    subtitleKey: 'lobby.modeCards.battlefield3dShort',
+    topAccent: 'bg-gradient-to-r from-amber via-cinnabar-bright to-brass-light',
+    sealClass: 'bg-amber/25 border-amber/70 text-amber',
+  },
   pvp: {
     img: '/images/menu/mode-pvp.webp',
     seal: '友',
@@ -167,6 +175,13 @@ export const ModeSetupModal: React.FC = () => {
     closeDialog();
   };
 
+  const handleLaunch3d = () => {
+    closeModeModal();
+    closeDialog();
+    window.history.pushState({}, '', '/3d');
+    window.dispatchEvent(new Event('xiangqi:navigate'));
+  };
+
   const handleLaunchPvp = () => {
     closeModeModal();
     startLocalPvp();
@@ -244,9 +259,16 @@ export const ModeSetupModal: React.FC = () => {
 
         {/* ─── Zone 2: Scrollable Mode Body ─── */}
         <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
-          {/* PLAY VS AI */}
-          {openModalMode === 'levels' && (
+          {/* PLAY VS AI & 3D BATTLEFIELD */}
+          {(openModalMode === 'levels' || openModalMode === 'battlefield3d') && (
             <>
+              {openModalMode === 'battlefield3d' && (
+                <div className="px-3 py-2 rounded-xl bg-amber/10 border border-amber/35 text-xs text-ivory-muted flex items-center gap-2">
+                  <span className="text-amber flex-shrink-0">⚔</span>
+                  <span className="min-w-0">{t('lobby.modeCards.battlefield3dFeatures')}</span>
+                </div>
+              )}
+
               {/* Side Selector */}
               <div>
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-ivory-subtle mb-2">
@@ -807,12 +829,15 @@ export const ModeSetupModal: React.FC = () => {
         {/* ─── Zone 3: Pinned Sticky Footer ─── */}
         <div className="flex-shrink-0 px-4 sm:px-5 py-3.5 border-t border-ink-border bg-ink-card/95 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="text-xs text-ivory-muted truncate min-w-0">
-            {openModalMode === 'levels' && (
+            {(openModalMode === 'levels' || openModalMode === 'battlefield3d') && (
               <span>
                 <strong className="text-brass-light font-mono">Lv.{selectedCfg.level}</strong>{' '}
                 {t(`levels.${difficulty}.name`)} ·{' '}
                 <span className="font-mono">{selectedCfg.elo} Elo</span> ·{' '}
                 {playerColor === Color.RED ? t('lobby.sideRed') : t('lobby.sideBlack')}
+                {openModalMode === 'battlefield3d' && (
+                  <span className="text-amber font-mono font-bold"> · 3D</span>
+                )}
               </span>
             )}
             {openModalMode === 'pvp' && (
@@ -859,6 +884,16 @@ export const ModeSetupModal: React.FC = () => {
               }`}
             >
               {isSelectedPremium ? `✦ ${t('premium.startCta')} →` : `${t('lobby.aiStartCta')} →`}
+            </button>
+          )}
+
+          {openModalMode === 'battlefield3d' && (
+            <button
+              type="button"
+              onClick={handleLaunch3d}
+              className="w-full sm:w-auto py-2.5 px-5 rounded-xl bg-gradient-to-r from-[#8E241E] via-cinnabar to-[#B8862D] hover:brightness-110 text-ivory font-bold text-sm tracking-wide border border-brass-light/70 shadow-lg transition-all whitespace-nowrap flex-shrink-0"
+            >
+              ⚔ {t('lobby.battlefield3dStartCta')} →
             </button>
           )}
 

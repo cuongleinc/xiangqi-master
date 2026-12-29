@@ -127,6 +127,20 @@ export const ModeNav: React.FC<ModeNavProps> = ({ compact = false }) => {
     setLobbyTab('levels');
   };
 
+  const go3d = () => {
+    closeDialog();
+    if (isInLobby) {
+      openModeModal('battlefield3d');
+      return;
+    }
+    runWithActiveMatchGuard(() => {
+      closeAllArenas();
+      useGameStore.getState().returnToLobby();
+      window.history.pushState({}, '', '/3d');
+      window.dispatchEvent(new Event('xiangqi:navigate'));
+    });
+  };
+
   const goPvp = () => {
     closeDialog();
     if (isInLobby) {
@@ -231,6 +245,22 @@ export const ModeNav: React.FC<ModeNavProps> = ({ compact = false }) => {
           將
         </span>
         <span>{t('nav.ai')}</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={go3d}
+        aria-current={activeMode === 'battlefield3d' ? 'page' : undefined}
+        className={`${btnBase} ${
+          activeMode === 'battlefield3d'
+            ? 'bg-amber text-ink shadow-sm'
+            : 'text-amber/90 hover:text-amber hover:bg-amber/10'
+        }`}
+      >
+        <span aria-hidden="true" className="font-brush text-sm leading-none">
+          戰
+        </span>
+        <span>{t('nav.battlefield3d')}</span>
       </button>
 
       <button

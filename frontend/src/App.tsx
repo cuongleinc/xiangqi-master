@@ -90,6 +90,8 @@ const App: React.FC = () => {
   }, [gameId, status, moveCount]);
 
   const handleExit3d = () => {
+    useGameStore.getState().returnToLobby();
+    useUiStore.getState().closeModeModal();
     window.history.pushState({}, '', '/');
     window.dispatchEvent(new Event('xiangqi:navigate'));
   };

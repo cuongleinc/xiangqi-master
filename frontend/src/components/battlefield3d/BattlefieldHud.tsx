@@ -56,17 +56,18 @@ export const BattlefieldHud: React.FC<BattlefieldHudProps> = ({ onExitTo2d }) =>
       {/* ─── Top Floating War-Room Bar ─── */}
       <header className="pointer-events-none fixed top-0 inset-x-0 z-40 px-2.5 sm:px-4 pt-2.5">
         <div className="pointer-events-auto max-w-[1380px] mx-auto flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-[#16120D]/85 backdrop-blur-md border border-brass/35 shadow-xl">
-          {/* Left: Back to 2D + Lab Badge */}
+          {/* Left: Back to Lobby + 3D Mode Badge */}
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={onExitTo2d}
               className="px-2.5 py-1.5 rounded-lg bg-ink-card hover:bg-ink-hover border border-ink-border text-xs font-semibold text-ivory transition-colors whitespace-nowrap flex-shrink-0"
             >
-              ← Bản 2D
+              ← {t('puzzles.backToLobby')}
             </button>
-            <span className="px-2 py-1 rounded-full bg-amber/15 border border-amber/45 text-[10.5px] font-mono font-bold tracking-wider text-amber whitespace-nowrap flex-shrink-0">
-              3D BETA
+            <span className="px-2.5 py-1 rounded-full bg-brass/20 border border-brass/50 text-[10.5px] font-semibold tracking-wide text-brass-light whitespace-nowrap flex-shrink-0 flex items-center gap-1">
+              <span className="font-brush text-xs leading-none">戰</span>
+              <span>{t('nav.battlefield3d')}</span>
             </span>
           </div>
 
@@ -114,7 +115,11 @@ export const BattlefieldHud: React.FC<BattlefieldHudProps> = ({ onExitTo2d }) =>
           <div className="flex items-center gap-1.5 flex-shrink-0">
             <select
               value={difficulty}
-              onChange={(e) => setDifficulty(e.target.value as Difficulty)}
+              onChange={(e) => {
+                const next = e.target.value as Difficulty;
+                useSettingsStore.getState().setDifficulty(next);
+                setDifficulty(next);
+              }}
               aria-label="Chọn cấp AI"
               className="px-2 py-1.5 rounded-lg bg-ink-card border border-ink-border text-[11.5px] font-semibold text-ivory focus:outline-none focus:border-brass"
             >
@@ -132,7 +137,10 @@ export const BattlefieldHud: React.FC<BattlefieldHudProps> = ({ onExitTo2d }) =>
             <div className="inline-flex p-0.5 rounded-lg bg-ink-card border border-ink-border">
               <button
                 type="button"
-                onClick={() => setPlayerColor(Color.RED)}
+                onClick={() => {
+                  useSettingsStore.getState().setPlayerColor(Color.RED);
+                  setPlayerColor(Color.RED);
+                }}
                 className={`px-2 py-1 rounded-md text-[11px] font-bold transition-colors ${
                   playerColor === Color.RED
                     ? 'bg-cinnabar text-ivory'
@@ -143,7 +151,10 @@ export const BattlefieldHud: React.FC<BattlefieldHudProps> = ({ onExitTo2d }) =>
               </button>
               <button
                 type="button"
-                onClick={() => setPlayerColor(Color.BLACK)}
+                onClick={() => {
+                  useSettingsStore.getState().setPlayerColor(Color.BLACK);
+                  setPlayerColor(Color.BLACK);
+                }}
                 className={`px-2 py-1 rounded-md text-[11px] font-bold transition-colors ${
                   playerColor === Color.BLACK
                     ? 'bg-brass text-ink'
@@ -321,7 +332,7 @@ export const BattlefieldHud: React.FC<BattlefieldHudProps> = ({ onExitTo2d }) =>
                 onClick={onExitTo2d}
                 className="py-2.5 rounded-xl bg-ink-card hover:bg-ink-hover border border-ink-border text-ivory text-xs font-semibold transition-colors"
               >
-                ← Về bản 2D
+                ← {t('puzzles.backToLobby')}
               </button>
             </div>
           </div>

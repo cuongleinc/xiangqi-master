@@ -24,6 +24,7 @@ const zh = {
   nav: {
     modesAria: '切換訓練模式',
     ai: 'AI對弈',
+    battlefield3d: '3D 戰場',
     pvp: '雙人對弈',
     puzzles: '殘局殺法',
     openings: '開局棋譜',
@@ -92,6 +93,7 @@ const zh = {
     },
     tabs: {
       levels: 'AI 對弈',
+      battlefield3d: '3D 沙盤戰場',
       pvp: '同機雙人對弈',
       puzzles: '殘局殺法',
       openings: '開局定式',
@@ -102,6 +104,10 @@ const zh = {
       levelsShort: '6 段位 · Pikafish',
       levelsBadge: '6 大段位 · 800–3000 Elo',
       levelsDesc: '與本地標準 AI 或 ✦ 高級 Pikafish NNUE WASM 對弈，附即時著法與局面深度解析。',
+      battlefield3dPill: '360° WebGL · AI',
+      battlefield3dShort: '3D 武將 · 戰鬥特效',
+      battlefield3dBadge: '3D',
+      battlefield3dFeatures: '360° 自由視角 · 7 大 3D 兵種模型 · 專屬對戰技能與特效',
       pvpPill: '棋鐘 · 180°',
       pvpShort: '面對面 · 同機對弈',
       pvpBadge: '面對面棋鐘 · 180° 翻轉',
@@ -123,6 +129,7 @@ const zh = {
     },
     sandboxBarDesc: 'FEN 擺棋 · Pikafish 多變例分析 · 分享連結',
     aiStartCta: '開始對弈',
+    battlefield3dStartCta: '進入 3D 戰場',
   },
   puzzles: {
     arenaTitle: '經典殺法與殘局訓練',

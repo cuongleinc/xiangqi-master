@@ -24,6 +24,7 @@ const en = {
   nav: {
     modesAria: 'Switch training mode',
     ai: 'vs AI',
+    battlefield3d: '3D Arena',
     pvp: '2 Players',
     puzzles: 'Puzzles',
     openings: 'Openings',
@@ -92,6 +93,7 @@ const en = {
     },
     tabs: {
       levels: 'Play vs AI',
+      battlefield3d: '3D Battlefield',
       pvp: 'Local 2-Player',
       puzzles: 'Tactical Puzzles',
       openings: 'Openings',
@@ -102,6 +104,10 @@ const en = {
       levelsShort: '6 Levels · Pikafish',
       levelsBadge: '6 Levels · 800–3000 Elo',
       levelsDesc: 'Challenge fast local Standard AI or ✦ Premium Pikafish NNUE WASM with live Coach move explanations.',
+      battlefield3dPill: '360° WebGL · AI',
+      battlefield3dShort: '3D Warriors · Combat FX',
+      battlefield3dBadge: '3D',
+      battlefield3dFeatures: '360° orbit camera · 7 detailed 3D unit models · Unique combat skills for every piece',
       pvpPill: 'Clock · 180°',
       pvpShort: 'Coffee-table · Pass & play',
       pvpBadge: 'Pass & Play · Chess Clock',
@@ -123,6 +129,7 @@ const en = {
     },
     sandboxBarDesc: 'FEN Board Editor · Pikafish Multi-PV · Shareable Link',
     aiStartCta: 'Start AI Match',
+    battlefield3dStartCta: 'Enter 3D Battlefield',
   },
   puzzles: {
     arenaTitle: 'Tactical Endgame & Mate Puzzles',

@@ -290,18 +290,6 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                window.history.pushState({}, '', '/3d');
-                window.dispatchEvent(new Event('xiangqi:navigate'));
-              }}
-              className="px-3 py-1.5 rounded-full bg-amber/15 hover:bg-amber/25 border border-amber/55 text-amber text-xs font-semibold transition-all shadow-sm flex items-center gap-1.5"
-            >
-              <span>⚔</span>
-              <span>Sa Bàn 3D (Beta)</span>
-            </button>
-
             {hasSavedGame && (
               <button
                 type="button"
@@ -314,15 +302,15 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
           </div>
         </section>
 
-        {/* ─── 5 Illustrated Mode Launcher Cards (Click to Open Setup Modal) ─── */}
+        {/* ─── 6 Illustrated Mode Launcher Cards (Click to Open Setup Modal) ─── */}
         <section aria-label={t('nav.modesAria')} className="space-y-3.5 animate-fade-up stagger-1">
-          {/* Row 1: Two Play Modes (AI + Local 2-Player) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          {/* Row 1: Three Play Modes (AI + 3D Battlefield + Local 2-Player) */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
             {/* Card 1: Play vs AI */}
             <button
               type="button"
               onClick={() => openModeModal('levels')}
-              className="menu-art-card group relative overflow-hidden rounded-2xl h-[172px] sm:h-[196px] border border-ink-border/90 hover:border-brass/65 hover:-translate-y-0.5 text-left transition-all duration-300"
+              className="menu-art-card group relative overflow-hidden rounded-2xl h-[164px] sm:h-[184px] border border-ink-border/90 hover:border-brass/65 hover:-translate-y-0.5 text-left transition-all duration-300"
             >
               <img
                 src="/images/menu/mode-ai.webp"
@@ -333,7 +321,7 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0E0D0B]/95 via-[#0E0D0B]/70 to-[#0E0D0B]/15" />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0E0D0B]/90 via-transparent to-[#0E0D0B]/15" />
 
-              <div className="relative z-10 h-full p-4 sm:p-5 flex flex-col justify-between">
+              <div className="relative z-10 h-full p-4 flex flex-col justify-between">
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-mono font-semibold backdrop-blur-sm border bg-[#0E0D0B]/75 text-brass-light border-brass/45">
                     {t('lobby.modeCards.levelsPill')}
@@ -343,13 +331,13 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
                   </span>
                 </div>
 
-                <div className="flex items-end justify-between gap-3 min-w-0">
-                  <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-end justify-between gap-2 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <span className="w-10 h-10 rounded-xl font-brush text-xl flex items-center justify-center flex-shrink-0 border shadow-md bg-cinnabar/25 border-cinnabar-bright/60 text-ivory group-hover:border-brass-light/80 transition-colors">
                       將
                     </span>
                     <div className="min-w-0">
-                      <h2 className="font-display text-xl sm:text-2xl font-bold text-ivory group-hover:text-brass-light transition-colors leading-tight truncate">
+                      <h2 className="font-display text-lg sm:text-xl font-bold text-ivory group-hover:text-brass-light transition-colors leading-tight truncate">
                         {t('lobby.tabs.levels')}
                       </h2>
                       <p className="text-[11px] sm:text-xs text-ivory-muted/95 truncate mt-0.5">
@@ -365,11 +353,58 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
               </div>
             </button>
 
-            {/* Card 2: Local 2-Player */}
+            {/* Card 2: 3D Battlefield */}
+            <button
+              type="button"
+              onClick={() => openModeModal('battlefield3d')}
+              className="menu-art-card group relative overflow-hidden rounded-2xl h-[164px] sm:h-[184px] border border-ink-border/90 hover:border-amber/70 hover:-translate-y-0.5 text-left transition-all duration-300"
+            >
+              <img
+                src="/images/menu/mode-3d.webp"
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover object-right opacity-85 group-hover:opacity-100 group-hover:scale-[1.04] transition-all duration-500 ease-out"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0E0D0B]/95 via-[#0E0D0B]/70 to-[#0E0D0B]/15" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0E0D0B]/90 via-transparent to-[#0E0D0B]/15" />
+
+              <div className="relative z-10 h-full p-4 flex flex-col justify-between">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-mono font-semibold backdrop-blur-sm border bg-[#0E0D0B]/75 text-amber border-amber/45">
+                    {t('lobby.modeCards.battlefield3dPill')}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-[#0E0D0B]/75 backdrop-blur-sm border border-amber/50 text-[9.5px] font-mono font-bold tracking-wider text-amber">
+                    {t('lobby.modeCards.battlefield3dBadge')}
+                  </span>
+                </div>
+
+                <div className="flex items-end justify-between gap-2 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-10 h-10 rounded-xl font-brush text-xl flex items-center justify-center flex-shrink-0 border shadow-md bg-amber/20 border-amber/60 text-amber group-hover:border-brass-light/85 transition-colors">
+                      戰
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="font-display text-lg sm:text-xl font-bold text-ivory group-hover:text-amber transition-colors leading-tight truncate">
+                        {t('lobby.tabs.battlefield3d')}
+                      </h2>
+                      <p className="text-[11px] sm:text-xs text-ivory-muted/95 truncate mt-0.5">
+                        {t('lobby.modeCards.battlefield3dShort')}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-xs font-semibold text-ivory-muted group-hover:text-amber flex items-center gap-1 whitespace-nowrap flex-shrink-0 pb-0.5 transition-colors">
+                    <span>{t('lobby.cardCta.choose')}</span>
+                    <span className="group-hover:translate-x-1 transition-transform">→</span>
+                  </span>
+                </div>
+              </div>
+            </button>
+
+            {/* Card 3: Local 2-Player */}
             <button
               type="button"
               onClick={() => openModeModal('pvp')}
-              className="menu-art-card group relative overflow-hidden rounded-2xl h-[172px] sm:h-[196px] border border-ink-border/90 hover:border-brass/65 hover:-translate-y-0.5 text-left transition-all duration-300"
+              className="menu-art-card group relative overflow-hidden rounded-2xl h-[164px] sm:h-[184px] border border-ink-border/90 hover:border-brass/65 hover:-translate-y-0.5 text-left transition-all duration-300"
             >
               <img
                 src="/images/menu/mode-pvp.webp"
@@ -380,7 +415,7 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0E0D0B]/95 via-[#0E0D0B]/70 to-[#0E0D0B]/15" />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0E0D0B]/90 via-transparent to-[#0E0D0B]/15" />
 
-              <div className="relative z-10 h-full p-4 sm:p-5 flex flex-col justify-between">
+              <div className="relative z-10 h-full p-4 flex flex-col justify-between">
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold backdrop-blur-sm border bg-[#0E0D0B]/75 text-ivory-muted border-ink-border/80">
                     {t('lobby.modeCards.pvpPill')}
@@ -390,13 +425,13 @@ export const NewGameDialog: React.FC<NewGameDialogProps> = ({ isInitial }) => {
                   </span>
                 </div>
 
-                <div className="flex items-end justify-between gap-3 min-w-0">
-                  <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-end justify-between gap-2 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <span className="w-10 h-10 rounded-xl font-brush text-xl flex items-center justify-center flex-shrink-0 border shadow-md bg-[#0E0D0B]/80 border-brass/40 text-brass-light group-hover:border-brass-light/80 transition-colors">
                       友
                     </span>
                     <div className="min-w-0">
-                      <h2 className="font-display text-xl sm:text-2xl font-bold text-ivory group-hover:text-brass-light transition-colors leading-tight truncate">
+                      <h2 className="font-display text-lg sm:text-xl font-bold text-ivory group-hover:text-brass-light transition-colors leading-tight truncate">
                         {t('lobby.tabs.pvp')}
                       </h2>
                       <p className="text-[11px] sm:text-xs text-ivory-muted/95 truncate mt-0.5">

@@ -24,6 +24,7 @@ const vi = {
   nav: {
     modesAria: 'Chuyển chế độ luyện tập',
     ai: 'Đấu AI',
+    battlefield3d: 'Sa Bàn 3D',
     pvp: '2 Người',
     puzzles: 'Cờ Thế',
     openings: 'Khai Cuộc',
@@ -92,6 +93,7 @@ const vi = {
     },
     tabs: {
       levels: 'Đấu với AI',
+      battlefield3d: 'Sa Bàn 3D',
       pvp: 'Đấu 2 Người Cùng Máy',
       puzzles: 'Giải Cờ Thế',
       openings: 'Khai Cuộc',
@@ -102,6 +104,10 @@ const vi = {
       levelsShort: '6 cấp độ · Pikafish',
       levelsBadge: '6 cấp · 800–3000 Elo',
       levelsDesc: 'Thi đấu với AI trên máy (Standard) hoặc Pikafish NNUE WASM (✦ Premium) kèm Coach phân tích từng nước.',
+      battlefield3dPill: '360° WebGL · AI',
+      battlefield3dShort: 'Chiến binh 3D · Kỹ năng',
+      battlefield3dBadge: '3D',
+      battlefield3dFeatures: 'Xoay camera 360° · 7 mô hình chiến binh 3D · Kỹ năng giao tranh riêng cho từng binh chủng',
       pvpPill: 'Đồng hồ · 180°',
       pvpShort: 'Quán cà phê · 2 người',
       pvpBadge: 'Quán Cà Phê Mode · Đồng hồ',
@@ -123,6 +129,7 @@ const vi = {
     },
     sandboxBarDesc: 'Dựng thế FEN · Pikafish Multi-PV · Chia sẻ link',
     aiStartCta: 'Bắt đầu đấu AI',
+    battlefield3dStartCta: 'Vào Sa Bàn 3D',
   },
   puzzles: {
     arenaTitle: 'Luyện Cờ Thế & Sát Chiêu',
